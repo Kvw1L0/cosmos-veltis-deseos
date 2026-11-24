@@ -10,8 +10,9 @@
   const SAMPLE_WISHES = [
     { author: "Equipo Faena", message: "En 2027 seguiremos tejiendo vínculos reales y creciendo juntos. ¡Lo que hacemos importa!", color: "gold", symbol: "✦" },
     { author: "Operaciones Veltis", message: "Gracias por cada jornada compartida. Que el próximo año nos encuentre más unidos.", color: "red", symbol: "♥" },
-    { author: "Sofía & Lucas", message: "Volver al origen es recordar que cada persona es un hilo de oro en esta historia.", color: "emerald", symbol: "❄" },
-    { author: "Área de Personas", message: "Brindemos por un 2027 lleno de salud, propósito y grandes metas cumplidas.", color: "gold", symbol: "🥂" }
+    { author: "Sofía & Lucas", message: "Volver al origen es recordar que cada persona es un hilo de oro en esta historia.", color: "cyan", symbol: "✦" },
+    { author: "Área de Personas", message: "Brindemos por un 2027 lleno de salud, propósito y grandes metas cumplidas.", color: "purple", symbol: "🥂" },
+    { author: "Ingeniería & Futuro", message: "Cada estrella que sumamos hoy ilumina el camino que construiremos juntos.", color: "green", symbol: "✦" }
   ];
 
   const STATUS_LABELS = {

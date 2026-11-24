@@ -279,6 +279,9 @@ body.admin-body {
 .wish-orb-dot.gold { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
 .wish-orb-dot.red { background: var(--crimson); box-shadow: 0 0 8px var(--crimson); }
 .wish-orb-dot.emerald { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+.wish-orb-dot.purple { background: #A855F7; box-shadow: 0 0 8px #A855F7; }
+.wish-orb-dot.green { background: #22C55E; box-shadow: 0 0 8px #22C55E; }
+.wish-orb-dot.cyan { background: #00D4FF; box-shadow: 0 0 8px #00D4FF; }
 
 .wish-author {
   font-weight: 700;

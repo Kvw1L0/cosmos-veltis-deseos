@@ -9,7 +9,10 @@
 
   const COLOR_MAP = {
     gold: { hex: "#FFD166", rgb: "255, 209, 102" },
+    purple: { hex: "#A855F7", rgb: "168, 85, 247" },
     red: { hex: "#E63946", rgb: "230, 57, 70" },
+    green: { hex: "#22C55E", rgb: "34, 197, 94" },
+    cyan: { hex: "#00D4FF", rgb: "0, 212, 255" },
     emerald: { hex: "#2EC4B6", rgb: "46, 196, 182" }
   };
 
@@ -251,38 +254,46 @@
       });
     }
 
+    // Polvo cósmico flotante en el espacio profundo (sin nieve)
     snowFlakes.length = 0;
-    for (let i = 0; i < 145; i++) {
+    for (let i = 0; i < 110; i++) {
       const layer = i % 3;
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.08 + layer * 0.08;
       snowFlakes.push({
         x: Math.random() * W,
         y: Math.random() * H,
         layer,
-        r: (layer + 1) * 0.95 + Math.random() * 0.8,
-        vy: 0.45 + layer * 0.55 + Math.random() * 0.4,
-        vx: (Math.random() - 0.5) * (0.3 + layer * 0.25),
-        alpha: 0.22 + layer * 0.22
+        r: 0.6 + layer * 0.55 + Math.random() * 0.5,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        phase: Math.random() * Math.PI * 2
       });
     }
 
     // Estrellas guía y polvo cósmico de la Constelación Hilos de Oro
     treeParticles.length = 0;
     const TOTAL_GUIDE_STARS = 320;
-    const GOLDEN_SPARKS = [
+    const COSMIC_SPARKS = [
       "255, 244, 204", // Destello champagne
-      "255, 217, 125", // Oro cálido
-      "245, 184, 46",  // Hilo de oro principal
-      "214, 138, 22"   // Ámbar profundo
+      "255, 209, 102", // Amarillo / Oro
+      "245, 184, 46",  // Hilo de oro
+      "168, 85, 247",  // Morado cósmico
+      "230, 57, 70",   // Rojo estelar
+      "34, 197, 94",   // Verde neón
+      "0, 212, 255"    // Calipso estelar
     ];
     for (let i = 0; i < TOTAL_GUIDE_STARS; i++) {
       const goldenAngle = 2.399963229728653;
       const ringProgress = i / TOTAL_GUIDE_STARS;
+      // 70% dorado/champagne, 30% destellos en los 5 colores de la constelación
+      const colorIdx = i % 10 < 7 ? i % 3 : 3 + (i % 4);
       treeParticles.push({
         theta: i * goldenAngle,
         phi: (Math.random() - 0.5) * 1.15,
         radiusFactor: 0.22 + Math.pow(ringProgress, 0.72) * 0.85,
         size: 1.0 + Math.random() * 1.9,
-        color: GOLDEN_SPARKS[i % GOLDEN_SPARKS.length],
+        color: COSMIC_SPARKS[colorIdx],
         twinkleOffset: Math.random() * Math.PI * 2
       });
     }
@@ -612,27 +623,38 @@
       ctx.fill();
     }
 
-    // Nieve (capas 0 y 1 detrás del árbol; destellos dorados al superar 10 deseos)
-    const hasGoldenSnow = approvedWishes.length >= 10;
-    const snowSpeedMult = 1 + snowGustBoost * 3.8;
+    // Nebulosa Vía Láctea sutil detrás de la constelación (KV Portada)
+    ctx.save();
+    ctx.translate(W * 0.5, H * 0.42);
+    ctx.rotate(-0.28);
+    const milkyGrad = ctx.createRadialGradient(0, 0, 20, 0, 0, W * 0.48);
+    milkyGrad.addColorStop(0, "rgba(245, 184, 46, 0.09)");
+    milkyGrad.addColorStop(0.45, "rgba(168, 85, 247, 0.04)");
+    milkyGrad.addColorStop(1, "rgba(4, 4, 5, 0)");
+    ctx.scale(1.6, 0.42);
+    ctx.fillStyle = milkyGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, W * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Polvo cósmico flotante en el espacio profundo (sin nieve)
+    const driftMult = 1 + snowGustBoost * 4.5;
     for (let idx = 0; idx < snowFlakes.length; idx++) {
       const f = snowFlakes[idx];
-      f.y += f.vy * snowSpeedMult;
-      f.x += (f.vx + Math.sin(frameTick * 0.01 + f.layer) * 0.15) * (1 + snowGustBoost * 2.2);
-      if (f.y > H + 8) {
-        f.y = -8;
-        f.x = Math.random() * W;
-      }
+      f.x += f.vx * driftMult;
+      f.y += f.vy * driftMult;
+      f.phase += 0.025;
+      if (f.y > H + 8) f.y = -8;
+      if (f.y < -8) f.y = H + 8;
       if (f.x > W + 8) f.x = -8;
       if (f.x < -8) f.x = W + 8;
 
-      if (f.layer < 2) {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        const rgb = hasGoldenSnow && idx % 5 === 0 ? COLOR_MAP.gold.rgb : "248, 249, 250";
-        ctx.fillStyle = `rgba(${rgb}, ${f.alpha})`;
-        ctx.fill();
-      }
+      const alpha = 0.18 + (Math.sin(f.phase) + 1) * 0.28;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 236, 188, ${alpha})`;
+      ctx.fill();
     }
 
     // Órbitas elípticas doradas inclinadas (KV Hilos de Oro)
@@ -743,19 +765,55 @@
       ctx.fill();
     }
 
-    // Estrella de Origen en el centro de la constelación (escala con el total de deseos)
-    const wishScale = 1 + Math.min(0.6, approvedWishes.length * 0.015);
-    const starPulse = (1 + Math.sin(frameTick * 0.05) * 0.12) * wishScale;
-    const starHalo = ctx.createRadialGradient(centerX, cY, 2, centerX, cY, 64 * starPulse);
-    starHalo.addColorStop(0, "rgba(255, 248, 220, 0.95)");
-    starHalo.addColorStop(0.35, "rgba(245, 184, 46, 0.48)");
-    starHalo.addColorStop(1, "rgba(245, 184, 46, 0)");
-    ctx.fillStyle = starHalo;
+    // Sol Central ("Estrella de Origen" — corona solar + plasma + rayos rotatorios)
+    const wishScale = 1 + Math.min(0.65, approvedWishes.length * 0.015);
+    const starPulse = (1 + Math.sin(frameTick * 0.045) * 0.08 + treePulseBoost * 0.18) * wishScale;
+    const sunRadius = 30 * starPulse;
+
+    // Corona solar exterior cálida
+    const outerCorona = ctx.createRadialGradient(centerX, cY, sunRadius * 0.3, centerX, cY, sunRadius * 4.2);
+    outerCorona.addColorStop(0, "rgba(255, 250, 224, 0.98)");
+    outerCorona.addColorStop(0.22, "rgba(255, 209, 102, 0.78)");
+    outerCorona.addColorStop(0.45, "rgba(245, 130, 32, 0.34)");
+    outerCorona.addColorStop(0.75, "rgba(234, 88, 12, 0.1)");
+    outerCorona.addColorStop(1, "rgba(234, 88, 12, 0)");
+    ctx.fillStyle = outerCorona;
     ctx.beginPath();
-    ctx.arc(centerX, cY, 64 * starPulse, 0, Math.PI * 2);
+    ctx.arc(centerX, cY, sunRadius * 4.2, 0, Math.PI * 2);
     ctx.fill();
 
-    drawStar(centerX, cY, 4, 22 * starPulse, 5.5 * starPulse, "#FFF7D6");
+    // Rayos solares rotatorios sutiles
+    ctx.save();
+    ctx.translate(centerX, cY);
+    ctx.rotate(frameTick * 0.004);
+    const RAYS = 16;
+    for (let r = 0; r < RAYS; r++) {
+      const a = (r / RAYS) * Math.PI * 2;
+      const rayLen = sunRadius * (r % 2 === 0 ? 2.55 : 1.85);
+      const rayGrad = ctx.createLinearGradient(0, 0, Math.cos(a) * rayLen, Math.sin(a) * rayLen);
+      rayGrad.addColorStop(0, "rgba(255, 240, 180, 0.55)");
+      rayGrad.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.cos(a - 0.08) * sunRadius * 0.9, Math.sin(a - 0.08) * sunRadius * 0.9);
+      ctx.lineTo(Math.cos(a) * rayLen, Math.sin(a) * rayLen);
+      ctx.lineTo(Math.cos(a + 0.08) * sunRadius * 0.9, Math.sin(a + 0.08) * sunRadius * 0.9);
+      ctx.closePath();
+      ctx.fillStyle = rayGrad;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Disco solar incandescente
+    const sunDisk = ctx.createRadialGradient(centerX, cY, 2, centerX, cY, sunRadius);
+    sunDisk.addColorStop(0, "#FFFFFF");
+    sunDisk.addColorStop(0.45, "#FFF3B0");
+    sunDisk.addColorStop(0.82, "#F5B82E");
+    sunDisk.addColorStop(1, "#EA580C");
+    ctx.fillStyle = sunDisk;
+    ctx.beginPath();
+    ctx.arc(centerX, cY, sunRadius, 0, Math.PI * 2);
+    ctx.fill();
 
     // Chispas ascendentes de aplauso móvil
     for (let i = risingSparks.length - 1; i >= 0; i--) {
@@ -841,16 +899,6 @@
       ctx.arc(fw.x, fw.y, fw.r * fw.life, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${fw.rgb}, ${fw.life})`;
       ctx.fill();
-    }
-
-    // Nieve en primer plano (capa 2)
-    for (const f of snowFlakes) {
-      if (f.layer === 2) {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(248, 249, 250, ${f.alpha})`;
-        ctx.fill();
-      }
     }
 
     requestAnimationFrame(renderFrame);
@@ -1143,6 +1191,8 @@
         spawnFloatingReaction(cmd.emoji || "♥");
       } else if (cmd.type === "snowGust") {
         snowGustBoost = 1;
+        treePulseBoost = 1;
+        skyFlashAlpha = 0.16;
       } else if (cmd.type === "goldenTicket" && cmd.wishId) {
         const winnerWish = approvedWishes.find((w) => w.id === cmd.wishId);
         if (winnerWish) triggerGoldenTicketSequence(winnerWish, cmd.code);

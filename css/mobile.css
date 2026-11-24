@@ -271,11 +271,11 @@ body.mobile-body {
   text-decoration: underline;
 }
 
-/* Color Selector */
+/* Color Selector (5 colores cósmicos) */
 .color-picker {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
 }
 
 .color-option {
@@ -283,28 +283,30 @@ body.mobile-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 10px 8px;
+  gap: 5px;
+  padding: 8px 4px;
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.04);
   border: 1.5px solid rgba(255, 255, 255, 0.12);
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .color-swatch {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  box-shadow: inset -4px -4px 8px rgba(0, 0, 0, 0.35), 0 0 12px currentColor;
+  box-shadow: inset -3px -3px 6px rgba(0, 0, 0, 0.35), 0 0 12px currentColor;
 }
 
-.color-swatch.gold { background: radial-gradient(circle at 30% 30%, #FFF3C4, #FFD166 55%, #B8860B); color: var(--gold); }
-.color-swatch.red { background: radial-gradient(circle at 30% 30%, #FFA8B0, #E63946 55%, #8B111C); color: var(--crimson); }
-.color-swatch.emerald { background: radial-gradient(circle at 30% 30%, #A9F5EE, #2EC4B6 55%, #0F6B62); color: var(--emerald); }
+.color-swatch.gold { background: radial-gradient(circle at 30% 30%, #FFF3C4, #FFD166 55%, #B8860B); color: #FFD166; }
+.color-swatch.purple { background: radial-gradient(circle at 30% 30%, #E9D5FF, #A855F7 55%, #581C87); color: #A855F7; }
+.color-swatch.red { background: radial-gradient(circle at 30% 30%, #FFA8B0, #E63946 55%, #8B111C); color: #E63946; }
+.color-swatch.green { background: radial-gradient(circle at 30% 30%, #BBF7D0, #22C55E 55%, #14532D); color: #22C55E; }
+.color-swatch.cyan { background: radial-gradient(circle at 30% 30%, #CCFBF1, #00D4FF 55%, #0E7490); color: #00D4FF; }
 
 .color-option.is-selected {
   border-color: var(--gold);
@@ -441,30 +443,8 @@ body.mobile-body {
   cursor: grabbing;
 }
 
-/* Metallic Ornament Cap */
 .ornament-cap {
-  position: absolute;
-  top: -16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 34px;
-  height: 18px;
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(90deg, #8A6A21, #FFE08A 45%, #A67C23);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-
-.ornament-cap::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid var(--gold);
+  display: none;
 }
 
 /* Color Variants */
@@ -473,14 +453,25 @@ body.mobile-body {
   box-shadow: 0 0 42px rgba(255, 209, 102, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
 }
 
+.ornament-sphere.theme-purple {
+  background: radial-gradient(circle at 30% 26%, rgba(245, 232, 255, 0.95) 0%, #A855F7 30%, #6B21A8 74%, #2E1065 100%);
+  box-shadow: 0 0 42px rgba(168, 85, 247, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
+}
+
 .ornament-sphere.theme-red {
   background: radial-gradient(circle at 30% 26%, rgba(255, 224, 228, 0.95) 0%, #E63946 30%, #9E1B26 74%, #47080E 100%);
   box-shadow: 0 0 42px rgba(230, 57, 70, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
 }
 
+.ornament-sphere.theme-green {
+  background: radial-gradient(circle at 30% 26%, rgba(220, 255, 230, 0.95) 0%, #22C55E 30%, #15803D 74%, #052E16 100%);
+  box-shadow: 0 0 42px rgba(34, 197, 94, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ornament-sphere.theme-cyan,
 .ornament-sphere.theme-emerald {
-  background: radial-gradient(circle at 30% 26%, rgba(220, 255, 251, 0.95) 0%, #2EC4B6 30%, #147E74 74%, #063833 100%);
-  box-shadow: 0 0 42px rgba(46, 196, 182, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
+  background: radial-gradient(circle at 30% 26%, rgba(220, 252, 255, 0.95) 0%, #00D4FF 30%, #0891B2 74%, #083344 100%);
+  box-shadow: 0 0 42px rgba(0, 212, 255, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
 }
 
 .ornament-preview-text {

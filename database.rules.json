@@ -4,7 +4,7 @@
       ".read": true,
       ".write": true,
       "$wishId": {
-        ".validate": "newData.hasChildren(['id', 'author', 'message', 'color', 'status', 'createdAt']) && newData.child('author').isString() && newData.child('author').val().length <= 40 && newData.child('message').isString() && newData.child('message').val().length <= 140 && (newData.child('color').val() === 'gold' || newData.child('color').val() === 'red' || newData.child('color').val() === 'emerald')"
+        ".validate": "newData.hasChildren(['id', 'author', 'message', 'color', 'status', 'createdAt']) && newData.child('author').isString() && newData.child('author').val().length <= 40 && newData.child('message').isString() && newData.child('message').val().length <= 140 && (newData.child('color').val() === 'gold' || newData.child('color').val() === 'purple' || newData.child('color').val() === 'red' || newData.child('color').val() === 'green' || newData.child('color').val() === 'cyan' || newData.child('color').val() === 'emerald')"
       }
     },
     "settings": {

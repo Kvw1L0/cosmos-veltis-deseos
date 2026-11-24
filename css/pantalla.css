@@ -365,6 +365,9 @@ body.is-hud-hidden .hud-controls {
 .spotlight-orb-dot.color-red { background: var(--crimson); color: var(--crimson); }
 .spotlight-orb-dot.color-emerald { background: var(--emerald); color: var(--emerald); }
 .spotlight-orb-dot.color-gold { background: var(--gold); color: var(--gold); }
+.spotlight-orb-dot.color-purple { background: #A855F7; color: #A855F7; }
+.spotlight-orb-dot.color-green { background: #22C55E; color: #22C55E; }
+.spotlight-orb-dot.color-cyan { background: #00D4FF; color: #00D4FF; }
 
 .spotlight-message {
   font-family: var(--font-display);

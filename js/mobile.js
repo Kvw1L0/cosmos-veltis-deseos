@@ -9,7 +9,10 @@
 
   const COLOR_RGB = {
     gold: "255, 209, 102",
+    purple: "168, 85, 247",
     red: "230, 57, 70",
+    green: "34, 197, 94",
+    cyan: "0, 212, 255",
     emerald: "46, 196, 182"
   };
 
@@ -57,28 +60,20 @@
       flakes.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        r: 0.8 + Math.random() * 2.2,
-        vy: 0.35 + Math.random() * 0.85,
-        vx: (Math.random() - 0.5) * 0.35,
-        alpha: 0.2 + Math.random() * 0.55
+        r: 0.6 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.015 + Math.random() * 0.03
       });
     }
 
     function render() {
       ctx.clearRect(0, 0, width, height);
       for (const f of flakes) {
-        f.y += f.vy;
-        f.x += f.vx;
-        if (f.y > height + 5) {
-          f.y = -5;
-          f.x = Math.random() * width;
-        }
-        if (f.x > width + 5) f.x = -5;
-        if (f.x < -5) f.x = width + 5;
-
+        f.phase += f.speed;
+        const alpha = 0.18 + (Math.sin(f.phase) + 1) * 0.32;
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(248, 249, 250, ${f.alpha})`;
+        ctx.fillStyle = `rgba(255, 238, 196, ${alpha})`;
         ctx.fill();
       }
 
@@ -774,7 +769,7 @@
       }
       if (!shakeActive) {
         shakeActive = true;
-        els.shakeSnowBtn.textContent = "❄ ¡Agitando!";
+        els.shakeSnowBtn.textContent = "⚡ ¡Pulsando!";
         window.addEventListener("devicemotion", (ev) => {
           const acc = ev.accelerationIncludingGravity;
           if (!acc) return;
