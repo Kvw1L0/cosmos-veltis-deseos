@@ -1,0 +1,332 @@
+/* ==========================================================================
+   Noche de Deseos — Pantalla Gigante 16:9 (pantalla.html)
+   ========================================================================== */
+
+body.pantalla-body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  user-select: none;
+  background: var(--bg-gradient);
+}
+
+#stageCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
+/* HUD Layer */
+.stage-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  padding: 28px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hud-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.hud-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hud-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.5vw, 2.5rem);
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 28px rgba(255, 209, 102, 0.45);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(10, 18, 34, 0.65);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--gold-border);
+  color: var(--gold);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.audio-btn:hover {
+  background: rgba(255, 209, 102, 0.16);
+}
+
+.audio-btn.is-active {
+  border-color: rgba(46, 196, 182, 0.5);
+  color: var(--emerald);
+}
+
+/* Termómetro de Espíritu Navideño */
+.thermometer-card {
+  padding: 16px 22px;
+  min-width: 270px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.thermo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.thermo-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.thermo-count {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  text-shadow: 0 0 18px var(--gold-glow);
+}
+
+.thermo-bar-bg {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  border: 1px solid rgba(255, 209, 102, 0.2);
+}
+
+.thermo-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--emerald), var(--gold), var(--crimson));
+  box-shadow: 0 0 14px var(--gold-glow);
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.thermo-milestone {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Featured Wish Card (Cinematic Foreground Overlay) */
+.wish-spotlight-container {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 40px 52px;
+}
+
+.wish-spotlight-card {
+  position: relative;
+  width: 100%;
+  max-width: 780px;
+  padding: 30px 38px;
+  background: rgba(7, 13, 28, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid var(--gold-border);
+  border-radius: 26px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75), 0 0 48px rgba(255, 209, 102, 0.22);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(30px) scale(0.95);
+  overflow: hidden;
+}
+
+.wish-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 28px;
+  padding: 2px;
+  background: linear-gradient(120deg, transparent 20%, rgba(255, 209, 102, 0.75) 50%, transparent 80%);
+  background-size: 200% 200%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: shimmerBorder 4s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes shimmerBorder {
+  0% { background-position: 200% 0%; }
+  100% { background-position: -200% 0%; }
+}
+
+.wish-spotlight-card.is-finale-mode {
+  border-color: var(--gold);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85), 0 0 70px rgba(255, 209, 102, 0.45);
+}
+
+/* Milestone & Climax Banner */
+.milestone-banner {
+  position: fixed;
+  top: 34px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  z-index: 20;
+  padding: 12px 28px;
+  border-radius: var(--radius-pill);
+  background: rgba(10, 18, 34, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 0 36px rgba(255, 209, 102, 0.45);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 1.8vw, 1.45rem);
+  font-weight: 700;
+  color: var(--gold);
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+}
+
+.wish-spotlight-card.is-idle-mode {
+  border-color: rgba(46, 196, 182, 0.42);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 36px rgba(46, 196, 182, 0.16);
+}
+
+.spotlight-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  background: rgba(255, 209, 102, 0.14);
+  color: var(--gold);
+  border: 1px solid rgba(255, 209, 102, 0.32);
+}
+
+.spotlight-orb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 10px currentColor;
+}
+
+.spotlight-orb-dot.color-red { background: var(--crimson); color: var(--crimson); }
+.spotlight-orb-dot.color-emerald { background: var(--emerald); color: var(--emerald); }
+.spotlight-orb-dot.color-gold { background: var(--gold); color: var(--gold); }
+
+.spotlight-message {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.7vw, 2.45rem);
+  line-height: 1.32;
+  color: var(--text-warm);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
+  margin-bottom: 16px;
+}
+
+.spotlight-author {
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+}
+
+/* Bottom HUD + QR Code Block */
+.hud-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.qr-card {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 20px;
+}
+
+.qr-box {
+  width: 96px;
+  height: 96px;
+  padding: 6px;
+  background: #ffffff;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qr-box img,
+.qr-box canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.qr-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 160px;
+}
+
+.qr-copy strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--gold);
+  line-height: 1.25;
+}
+
+.qr-copy span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}

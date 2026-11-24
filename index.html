@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Noche de Deseos — Envía tu deseo</title>
+  <link rel="stylesheet" href="css/shared.css" />
+  <link rel="stylesheet" href="css/mobile.css" />
+</head>
+<body class="mobile-body">
+  <canvas id="mobileSnowCanvas" aria-hidden="true"></canvas>
+
+  <main class="mobile-shell">
+    <header class="mobile-header">
+      <div class="brand-title">
+        <span class="brand-star">✦</span>
+        <h1>Noche de Deseos</h1>
+      </div>
+      <div id="connectionBadge" class="mode-badge">
+        <span class="dot"></span>
+        <span id="connectionLabel">Conectando...</span>
+      </div>
+    </header>
+
+    <section class="steps-stage">
+      <!-- PASO 1: Identificación -->
+      <article id="step1" class="step-card glass-panel">
+        <span class="step-eyebrow">Paso 1 de 3</span>
+        <h2 class="step-heading">¿Quién envía este deseo?</h2>
+        <p class="step-subtitle">
+          Tu nombre o equipo aparecerá junto a tu esfera de luz en la pantalla gigante.
+        </p>
+        <div class="field-group">
+          <label class="field-label" for="authorInput">Nombre o Equipo</label>
+          <input
+            id="authorInput"
+            class="text-input"
+            type="text"
+            maxlength="36"
+            placeholder="Ej: Camila López o Equipo Innovación"
+            autocomplete="name"
+          />
+        </div>
+        <button id="toStep2Btn" class="btn btn-gold" type="button">
+          Continuar <span>→</span>
+        </button>
+      </article>
+
+      <!-- PASO 2: Creación del Deseo -->
+      <article id="step2" class="step-card glass-panel is-hidden">
+        <div class="author-bar">
+          <span>De: <strong id="authorDisplay"></strong></span>
+          <button id="editAuthorBtn" class="link-btn" type="button">Cambiar</button>
+        </div>
+
+        <span class="step-eyebrow">Paso 2 de 3</span>
+        <h2 class="step-heading">Escribe o dicta tu deseo</h2>
+
+        <div class="field-group">
+          <div class="field-label">
+            <label for="wishInput">Tu mensaje navideño</label>
+            <span id="charCounter" class="char-counter">0 / 140</span>
+          </div>
+          <div class="textarea-wrap">
+            <textarea
+              id="wishInput"
+              class="wish-textarea"
+              maxlength="140"
+              placeholder="Que esta Navidad nos encuentre unidos, con salud y nuevos sueños por cumplir..."
+            ></textarea>
+            <button
+              id="micBtn"
+              class="mic-btn"
+              type="button"
+              title="Dictar deseo por voz"
+              aria-label="Dictar deseo por voz"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Elige el color de tu esfera</span>
+          <div class="color-picker" id="colorPicker">
+            <button type="button" class="color-option is-selected" data-color="gold">
+              <span class="color-swatch gold"></span>
+              <span>Dorada</span>
+            </button>
+            <button type="button" class="color-option" data-color="red">
+              <span class="color-swatch red"></span>
+              <span>Roja</span>
+            </button>
+            <button type="button" class="color-option" data-color="emerald">
+              <span class="color-swatch emerald"></span>
+              <span>Esmeralda</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Símbolo de tu esfera</span>
+          <div class="symbol-picker" id="symbolPicker">
+            <button type="button" class="symbol-option is-selected" data-symbol="✦" aria-label="Estrella">✦</button>
+            <button type="button" class="symbol-option" data-symbol="♥" aria-label="Corazón">♥</button>
+            <button type="button" class="symbol-option" data-symbol="❄" aria-label="Copo de nieve">❄</button>
+            <button type="button" class="symbol-option" data-symbol="🥂" aria-label="Brindis">🥂</button>
+          </div>
+        </div>
+
+        <button id="prepareWishBtn" class="btn btn-gold" type="button">
+          Preparar Deseo ✦
+        </button>
+      </article>
+
+      <!-- PASO 3: Mecánica de Lanzamiento (Swipe Up) -->
+      <article id="step3" class="step-card glass-panel launch-stage is-hidden">
+        <div class="swipe-cue">
+          <div class="swipe-arrows" aria-hidden="true">
+            <span>▲</span>
+            <span>▲</span>
+          </div>
+          <span>Desliza la esfera hacia arriba para lanzarla</span>
+        </div>
+
+        <div id="launchTrack" class="launch-track">
+          <div class="launch-aura" aria-hidden="true"></div>
+          <div id="ornamentSphere" class="ornament-sphere theme-gold" role="button" tabindex="0" aria-label="Desliza hacia arriba para lanzar tu deseo">
+            <div class="ornament-cap" aria-hidden="true"></div>
+            <span id="ornamentSymbol" class="ornament-symbol">✦</span>
+            <p id="spherePreviewText" class="ornament-preview-text"></p>
+          </div>
+        </div>
+
+        <button id="backToEditBtn" class="btn btn-ghost" type="button">
+          ← Editar deseo
+        </button>
+      </article>
+
+      <!-- PASO 4: Confirmación Mágica -->
+      <article id="step4" class="step-card glass-panel is-hidden" style="text-align: center;">
+        <div class="success-icon">✦</div>
+        <h2 class="step-heading">¡Deseo lanzado al cielo!</h2>
+        <div id="liveStatusPill" class="live-status-pill">En camino al árbol...</div>
+        <p id="confirmationMsg" class="step-subtitle">
+          Tu esfera de luz ya va camino al árbol gigante. ¡Mira la pantalla!
+        </p>
+        <div class="step4-actions">
+          <button id="sendSparkBtn" class="btn btn-emerald" type="button">
+            ✨ Enviar chispa de aplauso al árbol
+          </button>
+          <button id="sendAnotherBtn" class="btn btn-gold" type="button">
+            Enviar otro deseo ✦
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <footer class="mobile-footer">
+      Experiencia interactiva en tiempo real · Noche de Deseos
+    </footer>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/mobile.js"></script>
+</body>
+</html>

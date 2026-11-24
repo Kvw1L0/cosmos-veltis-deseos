@@ -1,0 +1,941 @@
+/**
+ * ============================================================================
+ * Noche de Deseos — Motor Visual 60FPS & Escenario (pantalla.html)
+ * ============================================================================
+ */
+
+(function () {
+  "use strict";
+
+  const COLOR_MAP = {
+    gold: { hex: "#FFD166", rgb: "255, 209, 102" },
+    red: { hex: "#E63946", rgb: "230, 57, 70" },
+    emerald: { hex: "#2EC4B6", rgb: "46, 196, 182" }
+  };
+
+  // --------------------------------------------------------------------------
+  // 1. Motor de Audio (Web Audio API + Ambiente Generativo + TTS Opcional)
+  // --------------------------------------------------------------------------
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = false;
+      this.ambientGain = null;
+      this.ambientNodes = [];
+      /*
+       * AUDIOS PERSONALIZADOS OPCIONALES (assets/sfx/):
+       * Si deseas usar archivos .mp3 reales en lugar de síntesis Web Audio API,
+       * descomenta las siguientes líneas y coloca tus archivos en assets/sfx/:
+       *
+       * this.customChime = new Audio("assets/sfx/chime.mp3");
+       * this.customFirework = new Audio("assets/sfx/firework.mp3");
+       */
+    }
+
+    toggle() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+        }
+      }
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume();
+      }
+      this.enabled = !this.enabled;
+      if (this.enabled) {
+        this.startAmbientPad();
+      } else {
+        this.stopAmbientPad();
+      }
+      return this.enabled;
+    }
+
+    startAmbientPad() {
+      if (!this.ctx || this.ambientNodes.length > 0) return;
+      const now = this.ctx.currentTime;
+      const master = this.ctx.createGain();
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(0.035, now + 2.5);
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(340, now);
+
+      filter.connect(master);
+      master.connect(this.ctx.destination);
+
+      // Acorde cálido navideño (Cmaj9: C3, G3, B3, D4)
+      const freqs = [130.81, 196.0, 246.94, 293.66];
+      freqs.forEach((f) => {
+        const osc = this.ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, now);
+        osc.connect(filter);
+        osc.start(now);
+        this.ambientNodes.push(osc);
+      });
+      this.ambientGain = master;
+    }
+
+    stopAmbientPad() {
+      if (!this.ctx || !this.ambientGain) return;
+      const now = this.ctx.currentTime;
+      this.ambientGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+      const nodesToStop = [...this.ambientNodes];
+      this.ambientNodes = [];
+      this.ambientGain = null;
+      setTimeout(() => {
+        nodesToStop.forEach((osc) => {
+          try { osc.stop(); } catch {}
+        });
+      }, 600);
+    }
+
+    playChime() {
+      if (!this.enabled) return;
+      if (this.customChime) {
+        this.customChime.currentTime = 0;
+        this.customChime.play().catch(() => {});
+        return;
+      }
+      if (!this.ctx) return;
+
+      const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
+      const now = this.ctx.currentTime;
+
+      notes.forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.075);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + idx * 0.075 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.075 + 1.1);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + idx * 0.075);
+        osc.stop(now + idx * 0.075 + 1.15);
+      });
+    }
+
+    playFirework() {
+      if (!this.enabled) return;
+      if (this.customFirework) {
+        this.customFirework.currentTime = 0;
+        this.customFirework.play().catch(() => {});
+        return;
+      }
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const bufferSize = this.ctx.sampleRate * 0.5;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.12));
+      }
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(950, now);
+      filter.frequency.exponentialRampToValueAtTime(160, now + 0.45);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      noise.start(now);
+    }
+
+    speakWish(wish) {
+      if (!this.enabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(`${wish.author} desea: ${wish.message}`);
+      utter.lang = "es-CL";
+      utter.rate = 0.96;
+      utter.pitch = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. Estado de Escenario y DOM
+  // --------------------------------------------------------------------------
+  const els = {
+    canvas: document.getElementById("stageCanvas"),
+    milestoneBanner: document.getElementById("milestoneBanner"),
+    connectionBadge: document.getElementById("connectionBadge"),
+    connectionLabel: document.getElementById("connectionLabel"),
+    audioToggleBtn: document.getElementById("audioToggleBtn"),
+    audioIcon: document.getElementById("audioIcon"),
+    audioLabel: document.getElementById("audioLabel"),
+    wishTotalCount: document.getElementById("wishTotalCount"),
+    thermoBarFill: document.getElementById("thermoBarFill"),
+    thermoNextText: document.getElementById("thermoNextText"),
+    thermoPercent: document.getElementById("thermoPercent"),
+    spotlightCard: document.getElementById("spotlightCard"),
+    spotlightOrbDot: document.getElementById("spotlightOrbDot"),
+    spotlightBadgeText: document.getElementById("spotlightBadgeText"),
+    spotlightMessage: document.getElementById("spotlightMessage"),
+    spotlightAuthor: document.getElementById("spotlightAuthor"),
+    qrCodeBox: document.getElementById("qrCodeBox")
+  };
+
+  const sound = new SoundEngine();
+
+  let approvedWishes = [];
+  const knownApprovedIds = new Set();
+  let initialLoadDone = false;
+
+  const wishQueue = [];
+  let activeSpotlight = null; // { wish, isIdle }
+  let spotlightTimer = null;
+  let lastActivityTime = Date.now();
+  let idleIndex = 0;
+
+  let fireworksThreshold = 10;
+  let lastFireworksMilestone = 0;
+  let ttsEnabled = false;
+  let skyFlashAlpha = 0;
+  let treePulseBoost = 0;
+  let finaleSpinBoost = 0;
+
+  // --------------------------------------------------------------------------
+  // 3. Motor Visual Canvas 60FPS
+  // --------------------------------------------------------------------------
+  const ctx = els.canvas.getContext("2d");
+  let W = 0;
+  let H = 0;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const stars = [];
+  const snowFlakes = [];
+  const treeParticles = [];
+  const burstParticles = [];
+  const fireworks = [];
+  const comets = [];
+  const risingSparks = [];
+  const ornamentPositions = new Map();
+
+  function resizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    els.canvas.width = W * dpr;
+    els.canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function initParticles() {
+    stars.length = 0;
+    for (let i = 0; i < 120; i++) {
+      stars.push({
+        x: Math.random(),
+        y: Math.random() * 0.78,
+        r: 0.6 + Math.random() * 1.5,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.015 + Math.random() * 0.03
+      });
+    }
+
+    snowFlakes.length = 0;
+    for (let i = 0; i < 145; i++) {
+      const layer = i % 3;
+      snowFlakes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        layer,
+        r: (layer + 1) * 0.95 + Math.random() * 0.8,
+        vy: 0.45 + layer * 0.55 + Math.random() * 0.4,
+        vx: (Math.random() - 0.5) * (0.3 + layer * 0.25),
+        alpha: 0.22 + layer * 0.22
+      });
+    }
+
+    treeParticles.length = 0;
+    const TOTAL_TREE_POINTS = 460;
+    for (let i = 0; i < TOTAL_TREE_POINTS; i++) {
+      const t = i / TOTAL_TREE_POINTS;
+      const spiralTurns = 7.5;
+      const angle = t * Math.PI * 2 * spiralTurns + (Math.random() - 0.5) * 0.35;
+      const isGold = i % 3 === 0 || Math.random() < 0.38;
+      treeParticles.push({
+        t,
+        angle,
+        jitterR: (Math.random() - 0.5) * 14,
+        size: 1.3 + (1 - t * 0.5) * 2.1,
+        color: isGold ? COLOR_MAP.gold.rgb : COLOR_MAP.emerald.rgb,
+        twinkleOffset: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function getTreeGeometry() {
+    const centerX = W * 0.5;
+    const topY = H * 0.12;
+    const bottomY = H * 0.84;
+    const treeHeight = bottomY - topY;
+    const maxRadius = Math.min(W * 0.22, treeHeight * 0.42);
+    return { centerX, topY, bottomY, treeHeight, maxRadius };
+  }
+
+  function projectTreePoint(t, angle, rotation, jitterR = 0) {
+    const { centerX, bottomY, treeHeight, maxRadius } = getTreeGeometry();
+    const radius = ((1 - t) * maxRadius + jitterR) * (1 + treePulseBoost * 0.06);
+    const theta = angle + rotation;
+    const x = centerX + Math.cos(theta) * radius;
+    const depth = Math.sin(theta);
+    const y = bottomY - t * treeHeight + depth * radius * 0.16;
+    return { x, y, depth };
+  }
+
+  function getOrAssignOrnamentPos(wishId, indexHint = 0) {
+    if (ornamentPositions.has(wishId)) {
+      return ornamentPositions.get(wishId);
+    }
+    const idx = ornamentPositions.size + indexHint + 1;
+    const goldenAngle = 2.399963229728653;
+    const t = 0.08 + ((idx * 0.61803398875) % 0.82);
+    const angleOffset = idx * goldenAngle;
+    const pos = { t, angleOffset };
+    ornamentPositions.set(wishId, pos);
+    return pos;
+  }
+
+  function spawnBurst(x, y, rgb, count = 48) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.2 + Math.random() * 5.2;
+      burstParticles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        decay: 0.015 + Math.random() * 0.02,
+        r: 1.5 + Math.random() * 2.8,
+        rgb
+      });
+    }
+  }
+
+  function spawnApplauseSparks(colorKey = "gold") {
+    const colorCfg = COLOR_MAP[colorKey] || COLOR_MAP.gold;
+    const { centerX, bottomY } = getTreeGeometry();
+    for (let i = 0; i < 18; i++) {
+      risingSparks.push({
+        x: centerX + (Math.random() - 0.5) * 160,
+        y: bottomY + 10,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: -(2.5 + Math.random() * 3.8),
+        life: 1,
+        decay: 0.012 + Math.random() * 0.01,
+        r: 2 + Math.random() * 2.6,
+        rgb: colorCfg.rgb
+      });
+    }
+    treePulseBoost = Math.min(1, treePulseBoost + 0.35);
+  }
+
+  function showMilestoneBanner(text, durationMs = 4500) {
+    const banner = els.milestoneBanner;
+    banner.textContent = text;
+    gsap.killTweensOf(banner);
+    gsap.fromTo(
+      banner,
+      { opacity: 0, y: -24, scale: 0.92 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(1.6)" }
+    );
+    gsap.to(banner, {
+      opacity: 0,
+      y: -16,
+      duration: 0.5,
+      delay: durationMs / 1000,
+      ease: "power2.in"
+    });
+  }
+
+  function launchFireworksSequence(bursts = 7, bannerText = "") {
+    sound.playFirework();
+    skyFlashAlpha = 0.22;
+    treePulseBoost = 1;
+    if (bannerText) {
+      showMilestoneBanner(bannerText);
+    }
+
+    for (let b = 0; b < bursts; b++) {
+      setTimeout(() => {
+        const fx = W * (0.16 + Math.random() * 0.68);
+        const fy = H * (0.12 + Math.random() * 0.38);
+        const palette = b % 2 === 0 ? COLOR_MAP.gold.rgb : COLOR_MAP.red.rgb;
+        skyFlashAlpha = Math.max(skyFlashAlpha, 0.14);
+        treePulseBoost = Math.max(treePulseBoost, 0.65);
+        if (b > 0 && b % 2 === 0) sound.playFirework();
+
+        for (let i = 0; i < 78; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.5 + Math.random() * 6.8;
+          fireworks.push({
+            x: fx,
+            y: fy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.011 + Math.random() * 0.012,
+            r: 1.8 + Math.random() * 2.5,
+            rgb: i % 5 === 0 ? "255, 255, 255" : palette
+          });
+        }
+      }, b * 340);
+    }
+  }
+
+  function triggerGrandFinaleSequence(customMessage) {
+    finaleSpinBoost = 0.025;
+    launchFireworksSequence(22, "✦ ¡GRAN FINAL · FELIZ NAVIDAD! ✦");
+
+    const card = els.spotlightCard;
+    clearTimeout(spotlightTimer);
+    activeSpotlight = { wish: { id: "__finale__" }, isIdle: false };
+
+    card.classList.remove("is-idle-mode");
+    card.classList.add("is-finale-mode");
+    els.spotlightOrbDot.className = "spotlight-orb-dot color-gold";
+    els.spotlightBadgeText.textContent = "✦ Gran Final ✦";
+    els.spotlightMessage.textContent = customMessage || "¡Feliz Navidad y Próspero Año Nuevo!";
+    els.spotlightAuthor.textContent = `Con ${approvedWishes.length} deseos iluminando nuestra noche`;
+
+    gsap.killTweensOf(card);
+    gsap.fromTo(
+      card,
+      { opacity: 0, y: 34, scale: 0.92 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: "power3.out" }
+    );
+
+    spotlightTimer = setTimeout(() => {
+      finaleSpinBoost = 0;
+      card.classList.remove("is-finale-mode");
+      gsap.to(card, {
+        opacity: 0,
+        duration: 0.8,
+        onComplete: () => {
+          activeSpotlight = null;
+          lastActivityTime = Date.now();
+        }
+      });
+    }, 10000);
+  }
+
+  function launchCometForWish(wish, onImpact) {
+    const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
+    const pos = getOrAssignOrnamentPos(wish.id);
+    comets.push({
+      wish,
+      pos,
+      rgb: colorCfg.rgb,
+      progress: 0,
+      speed: 0.016,
+      startX: W * 0.5,
+      startY: H + 20,
+      ctrlX: W * (0.3 + Math.random() * 0.4),
+      ctrlY: H * 0.55,
+      onImpact
+    });
+  }
+
+  let treeRotation = 0;
+  let frameTick = 0;
+
+  function renderFrame() {
+    frameTick += 1;
+    treeRotation += 0.0038 + finaleSpinBoost;
+    skyFlashAlpha *= 0.93;
+    treePulseBoost *= 0.94;
+    if (finaleSpinBoost > 0) finaleSpinBoost *= 0.996;
+
+    // Fondo degradado nocturno
+    const grad = ctx.createLinearGradient(0, 0, W * 0.4, H);
+    grad.addColorStop(0, "#060B19");
+    grad.addColorStop(0.55, "#08131E");
+    grad.addColorStop(1, "#0B1F1A");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Flash cálido durante fuegos artificiales
+    if (skyFlashAlpha > 0.005) {
+      ctx.fillStyle = `rgba(255, 209, 102, ${skyFlashAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const { centerX, topY, bottomY, maxRadius } = getTreeGeometry();
+
+    // Reflejo en el piso helado debajo del árbol
+    const floorGlow = ctx.createRadialGradient(centerX, bottomY + 14, 10, centerX, bottomY + 14, maxRadius * 1.45);
+    floorGlow.addColorStop(0, "rgba(255, 209, 102, 0.16)");
+    floorGlow.addColorStop(0.45, "rgba(46, 196, 182, 0.09)");
+    floorGlow.addColorStop(1, "rgba(6, 11, 25, 0)");
+    ctx.save();
+    ctx.translate(centerX, bottomY + 14);
+    ctx.scale(1.35, 0.25);
+    ctx.translate(-centerX, -(bottomY + 14));
+    ctx.fillStyle = floorGlow;
+    ctx.beginPath();
+    ctx.arc(centerX, bottomY + 14, maxRadius * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Resplandor ambiental detrás del árbol
+    const glow = ctx.createRadialGradient(centerX, (topY + bottomY) * 0.52, 10, centerX, (topY + bottomY) * 0.52, H * 0.45);
+    glow.addColorStop(0, "rgba(46, 196, 182, 0.11)");
+    glow.addColorStop(0.5, "rgba(255, 209, 102, 0.05)");
+    glow.addColorStop(1, "rgba(6, 11, 25, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Estrellas
+    for (const s of stars) {
+      s.phase += s.speed;
+      const alpha = 0.25 + (Math.sin(s.phase) + 1) * 0.35;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(248, 249, 250, ${alpha})`;
+      ctx.fill();
+    }
+
+    // Nieve (capas 0 y 1 detrás del árbol)
+    for (const f of snowFlakes) {
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(frameTick * 0.01 + f.layer) * 0.15;
+      if (f.y > H + 8) {
+        f.y = -8;
+        f.x = Math.random() * W;
+      }
+      if (f.x > W + 8) f.x = -8;
+      if (f.x < -8) f.x = W + 8;
+
+      if (f.layer < 2) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(248, 249, 250, ${f.alpha})`;
+        ctx.fill();
+      }
+    }
+
+    // Partículas del Árbol
+    for (const p of treeParticles) {
+      const proj = projectTreePoint(p.t, p.angle, treeRotation, p.jitterR);
+      const depthScale = 0.72 + (proj.depth + 1) * 0.22;
+      const twinkle = 0.45 + (Math.sin(frameTick * 0.045 + p.twinkleOffset) + 1) * 0.27;
+      const alpha = Math.min(1, twinkle * depthScale + treePulseBoost * 0.25);
+
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, p.size * depthScale, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.color}, ${alpha})`;
+      ctx.fill();
+    }
+
+    // Proyectar esferas y dibujar constelación entre esferas cercanas
+    const projectedOrbs = approvedWishes.map((wish) => {
+      const pos = getOrAssignOrnamentPos(wish.id);
+      const proj = projectTreePoint(pos.t, pos.angleOffset, treeRotation);
+      return { wish, proj };
+    });
+
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i < projectedOrbs.length; i++) {
+      for (let j = i + 1; j < projectedOrbs.length; j++) {
+        const a = projectedOrbs[i].proj;
+        const b = projectedOrbs[j].proj;
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 110) {
+          const lineAlpha = (1 - dist / 110) * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = `rgba(255, 209, 102, ${lineAlpha})`;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Esferas permanentes de deseos aprobados
+    for (const { wish, proj } of projectedOrbs) {
+      const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
+      const isHighlighted = activeSpotlight && activeSpotlight.wish.id === wish.id;
+      const baseR = isHighlighted ? 11.5 + Math.sin(frameTick * 0.14) * 2.5 : 6.4;
+      const depthAlpha = proj.depth < -0.25 ? 0.55 : 0.95;
+
+      // Haz de luz hacia la tarjeta si está destacada
+      if (isHighlighted) {
+        const beamGrad = ctx.createLinearGradient(proj.x, proj.y, W * 0.5, H * 0.72);
+        beamGrad.addColorStop(0, `rgba(${colorCfg.rgb}, 0.35)`);
+        beamGrad.addColorStop(1, `rgba(${colorCfg.rgb}, 0)`);
+        ctx.beginPath();
+        ctx.moveTo(proj.x, proj.y);
+        ctx.lineTo(W * 0.5, H * 0.72);
+        ctx.strokeStyle = beamGrad;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      const orbGlow = ctx.createRadialGradient(proj.x, proj.y, 1, proj.x, proj.y, baseR * 2.8);
+      orbGlow.addColorStop(0, `rgba(${colorCfg.rgb}, ${isHighlighted ? 0.95 : 0.48 * depthAlpha})`);
+      orbGlow.addColorStop(1, `rgba(${colorCfg.rgb}, 0)`);
+      ctx.fillStyle = orbGlow;
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, baseR * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(proj.x, proj.y, baseR, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${colorCfg.rgb}, ${depthAlpha})`;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(proj.x - baseR * 0.3, proj.y - baseR * 0.3, baseR * 0.32, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.75 * depthAlpha})`;
+      ctx.fill();
+    }
+
+    // Estrella en la punta del árbol (escala con el total de deseos)
+    const wishScale = 1 + Math.min(0.6, approvedWishes.length * 0.015);
+    const starPulse = (1 + Math.sin(frameTick * 0.05) * 0.12) * wishScale;
+    const starHalo = ctx.createRadialGradient(centerX, topY - 12, 2, centerX, topY - 12, 50 * starPulse);
+    starHalo.addColorStop(0, "rgba(255, 245, 200, 0.95)");
+    starHalo.addColorStop(0.35, "rgba(255, 209, 102, 0.45)");
+    starHalo.addColorStop(1, "rgba(255, 209, 102, 0)");
+    ctx.fillStyle = starHalo;
+    ctx.beginPath();
+    ctx.arc(centerX, topY - 12, 50 * starPulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawStar(centerX, topY - 12, 5, 16 * starPulse, 7 * starPulse);
+
+    // Chispas ascendentes de aplauso móvil
+    for (let i = risingSparks.length - 1; i >= 0; i--) {
+      const rs = risingSparks[i];
+      rs.x += rs.vx + Math.sin(frameTick * 0.1 + i) * 0.6;
+      rs.y += rs.vy;
+      rs.life -= rs.decay;
+      if (rs.life <= 0) {
+        risingSparks.splice(i, 1);
+        continue;
+      }
+      ctx.beginPath();
+      ctx.arc(rs.x, rs.y, rs.r * rs.life, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${rs.rgb}, ${rs.life})`;
+      ctx.fill();
+    }
+
+    // Cometas entrantes
+    for (let i = comets.length - 1; i >= 0; i--) {
+      const c = comets[i];
+      c.progress += c.speed;
+      const t = Math.min(1, c.progress);
+      const target = projectTreePoint(c.pos.t, c.pos.angleOffset, treeRotation);
+
+      const inv = 1 - t;
+      const cx = inv * inv * c.startX + 2 * inv * t * c.ctrlX + t * t * target.x;
+      const cy = inv * inv * c.startY + 2 * inv * t * c.ctrlY + t * t * target.y;
+
+      burstParticles.push({
+        x: cx + (Math.random() - 0.5) * 6,
+        y: cy + (Math.random() - 0.5) * 6,
+        vx: (Math.random() - 0.5) * 0.8,
+        vy: 0.4 + Math.random() * 0.8,
+        life: 0.9,
+        decay: 0.04,
+        r: 2 + Math.random() * 2.5,
+        rgb: c.rgb
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${c.rgb}, 0.95)`;
+      ctx.fill();
+
+      if (t >= 1) {
+        spawnBurst(target.x, target.y, c.rgb, 56);
+        comets.splice(i, 1);
+        if (typeof c.onImpact === "function") c.onImpact();
+      }
+    }
+
+    // Partículas de explosión y estelas
+    for (let i = burstParticles.length - 1; i >= 0; i--) {
+      const bp = burstParticles[i];
+      bp.x += bp.vx;
+      bp.y += bp.vy;
+      bp.vx *= 0.97;
+      bp.vy *= 0.97;
+      bp.life -= bp.decay;
+      if (bp.life <= 0) {
+        burstParticles.splice(i, 1);
+        continue;
+      }
+      ctx.beginPath();
+      ctx.arc(bp.x, bp.y, bp.r * bp.life, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${bp.rgb}, ${bp.life})`;
+      ctx.fill();
+    }
+
+    // Fuegos Artificiales
+    for (let i = fireworks.length - 1; i >= 0; i--) {
+      const fw = fireworks[i];
+      fw.x += fw.vx;
+      fw.y += fw.vy;
+      fw.vy += 0.055;
+      fw.vx *= 0.985;
+      fw.life -= fw.decay;
+      if (fw.life <= 0) {
+        fireworks.splice(i, 1);
+        continue;
+      }
+      ctx.beginPath();
+      ctx.arc(fw.x, fw.y, fw.r * fw.life, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${fw.rgb}, ${fw.life})`;
+      ctx.fill();
+    }
+
+    // Nieve en primer plano (capa 2)
+    for (const f of snowFlakes) {
+      if (f.layer === 2) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(248, 249, 250, ${f.alpha})`;
+        ctx.fill();
+      }
+    }
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  function drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - outerRadius);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius);
+      rot += step;
+      ctx.lineTo(cx + Math.cos(rot) * innerRadius, cy + Math.sin(rot) * innerRadius);
+      rot += step;
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#FFF5CC";
+    ctx.fill();
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. Sistema de Cola, Spotlight (8s) y Modo Idle (15s)
+  // --------------------------------------------------------------------------
+  function showSpotlightCard(wish, { isIdle = false, badgeLabel = "Nuevo Deseo" } = {}) {
+    activeSpotlight = { wish, isIdle };
+    lastActivityTime = Date.now();
+    window.NocheDeseosDB.setActiveWish(wish.id);
+
+    const card = els.spotlightCard;
+    card.classList.remove("is-finale-mode");
+    card.classList.toggle("is-idle-mode", isIdle);
+    els.spotlightOrbDot.className = `spotlight-orb-dot color-${wish.color || "gold"}`;
+    const symbolPrefix = wish.symbol ? `${wish.symbol} ` : "";
+    els.spotlightBadgeText.textContent = `${symbolPrefix}${badgeLabel}`;
+    els.spotlightMessage.textContent = `“${wish.message}”`;
+    els.spotlightAuthor.textContent = `— ${wish.author}`;
+
+    if (ttsEnabled && !isIdle) {
+      sound.speakWish(wish);
+    }
+
+    gsap.killTweensOf(card);
+    gsap.fromTo(
+      card,
+      { opacity: 0, y: 34, scale: 0.94 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }
+    );
+
+    clearTimeout(spotlightTimer);
+    spotlightTimer = setTimeout(() => {
+      gsap.to(card, {
+        opacity: 0,
+        y: -16,
+        scale: 0.97,
+        duration: 0.5,
+        ease: "power2.in",
+        onComplete: () => {
+          activeSpotlight = null;
+          window.NocheDeseosDB.setActiveWish(null);
+          lastActivityTime = Date.now();
+          processNextInQueue();
+        }
+      });
+    }, 8000);
+  }
+
+  function processNextInQueue() {
+    if (activeSpotlight || wishQueue.length === 0) return;
+    const item = wishQueue.shift();
+    lastActivityTime = Date.now();
+    activeSpotlight = { wish: item.wish, isIdle: item.isIdle };
+
+    sound.playChime();
+    launchCometForWish(item.wish, () => {
+      showSpotlightCard(item.wish, {
+        isIdle: item.isIdle,
+        badgeLabel: item.badgeLabel || "Nuevo Deseo"
+      });
+    });
+  }
+
+  function startIdleMonitor() {
+    setInterval(() => {
+      if (activeSpotlight || wishQueue.length > 0 || approvedWishes.length === 0) return;
+      if (Date.now() - lastActivityTime >= 15000) {
+        const wish = approvedWishes[idleIndex % approvedWishes.length];
+        idleIndex += 1;
+        showSpotlightCard(wish, {
+          isIdle: true,
+          badgeLabel: "Deseo Compartido"
+        });
+      }
+    }, 1000);
+  }
+
+  // --------------------------------------------------------------------------
+  // 5. Termómetro de Espíritu Navideño & QR
+  // --------------------------------------------------------------------------
+  function updateThermometer(totalCount) {
+    els.wishTotalCount.textContent = totalCount;
+    const threshold = Math.max(1, fireworksThreshold);
+    const remainder = totalCount % threshold;
+    const progress = totalCount > 0 && remainder === 0 ? 100 : Math.round((remainder / threshold) * 100);
+    const nextGoal = Math.floor(totalCount / threshold) * threshold + threshold;
+
+    els.thermoBarFill.style.width = `${progress}%`;
+    els.thermoPercent.textContent = `${progress}%`;
+    els.thermoNextText.textContent = `Próximos fuegos: ${nextGoal} deseos`;
+
+    const currentMilestone = Math.floor(totalCount / threshold);
+    if (initialLoadDone && totalCount > 0 && currentMilestone > lastFireworksMilestone) {
+      lastFireworksMilestone = currentMilestone;
+      launchFireworksSequence(9, `✦ ¡${totalCount} Deseos Iluminando la Noche! ✦`);
+    } else if (!initialLoadDone) {
+      lastFireworksMilestone = currentMilestone;
+    }
+  }
+
+  function initQRCode() {
+    if (typeof QRCode === "undefined") return;
+    const mobileUrl = new URL("index.html", window.location.href).href;
+    els.qrCodeBox.innerHTML = "";
+    new QRCode(els.qrCodeBox, {
+      text: mobileUrl,
+      width: 96,
+      height: 96,
+      colorDark: "#060B19",
+      colorLight: "#FFFFFF",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // 6. Inicialización y Suscripciones en Tiempo Real
+  // --------------------------------------------------------------------------
+  async function init() {
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+    initParticles();
+    initQRCode();
+    requestAnimationFrame(renderFrame);
+    startIdleMonitor();
+
+    els.audioToggleBtn.addEventListener("click", () => {
+      const enabled = sound.toggle();
+      els.audioToggleBtn.classList.toggle("is-active", enabled);
+      els.audioIcon.textContent = enabled ? "🔊" : "🔇";
+      els.audioLabel.textContent = enabled ? "Audio Activado" : "Activar Audio";
+      if (enabled) sound.playChime();
+    });
+
+    const { isDemoMode } = await window.NocheDeseosDB.init();
+    if (isDemoMode) {
+      els.connectionLabel.textContent = "Modo Demo";
+    } else {
+      els.connectionBadge.classList.add("is-live");
+      els.connectionLabel.textContent = "En Vivo";
+    }
+
+    window.NocheDeseosDB.subscribeSettings((settings) => {
+      if (settings) {
+        if (settings.fireworksThreshold) fireworksThreshold = settings.fireworksThreshold;
+        ttsEnabled = Boolean(settings.ttsEnabled);
+      }
+    });
+
+    window.NocheDeseosDB.subscribeWishes((allWishes) => {
+      const nextApproved = allWishes.filter((w) => w.status === "approved");
+
+      if (!initialLoadDone) {
+        approvedWishes = nextApproved;
+        nextApproved.forEach((w, idx) => {
+          knownApprovedIds.add(w.id);
+          getOrAssignOrnamentPos(w.id, idx);
+        });
+        updateThermometer(approvedWishes.length);
+        initialLoadDone = true;
+        return;
+      }
+
+      const newlyApproved = nextApproved.filter((w) => !knownApprovedIds.has(w.id));
+      approvedWishes = nextApproved;
+      newlyApproved.forEach((w) => {
+        knownApprovedIds.add(w.id);
+        getOrAssignOrnamentPos(w.id);
+        wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Nuevo Deseo" });
+      });
+
+      updateThermometer(approvedWishes.length);
+      processNextInQueue();
+    });
+
+    window.NocheDeseosDB.subscribeCommands((cmd) => {
+      if (cmd.type === "fireworks") {
+        launchFireworksSequence(9, "✦ ¡Fuegos Artificiales en Escenario! ✦");
+      } else if (cmd.type === "spark") {
+        spawnApplauseSparks(cmd.color || "gold");
+      } else if (cmd.type === "grandFinale") {
+        triggerGrandFinaleSequence(cmd.message);
+      } else if (cmd.type === "highlight" && cmd.wishId) {
+        const targetWish = approvedWishes.find((w) => w.id === cmd.wishId);
+        if (targetWish) {
+          wishQueue.unshift({ wish: targetWish, isIdle: false, badgeLabel: "Deseo Destacado" });
+          processNextInQueue();
+        }
+      } else if (cmd.type === "reset") {
+        approvedWishes = [];
+        knownApprovedIds.clear();
+        ornamentPositions.clear();
+        wishQueue.length = 0;
+        clearTimeout(spotlightTimer);
+        activeSpotlight = null;
+        lastFireworksMilestone = 0;
+        finaleSpinBoost = 0;
+        gsap.set(els.spotlightCard, { opacity: 0 });
+        updateThermometer(0);
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

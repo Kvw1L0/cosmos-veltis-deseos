@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noche de Deseos — Pantalla Escenario</title>
+  <link rel="stylesheet" href="css/shared.css" />
+  <link rel="stylesheet" href="css/pantalla.css" />
+</head>
+<body class="pantalla-body">
+  <canvas id="stageCanvas"></canvas>
+
+  <!-- Banner de Hito / Clímax -->
+  <div id="milestoneBanner" class="milestone-banner" aria-live="polite"></div>
+
+  <!-- Tarjeta Cinematográfica de Deseo en Primer Plano -->
+  <div class="wish-spotlight-container" aria-live="polite">
+    <article id="spotlightCard" class="wish-spotlight-card">
+      <div class="spotlight-tag">
+        <span id="spotlightOrbDot" class="spotlight-orb-dot color-gold"></span>
+        <span id="spotlightBadgeText">Nuevo Deseo</span>
+      </div>
+      <blockquote id="spotlightMessage" class="spotlight-message"></blockquote>
+      <p id="spotlightAuthor" class="spotlight-author"></p>
+    </article>
+  </div>
+
+  <!-- HUD Escenario -->
+  <div class="stage-hud">
+    <header class="hud-top">
+      <div class="hud-brand">
+        <h1 class="hud-title">
+          <span>✦</span>
+          <span>Noche de Deseos</span>
+        </h1>
+        <div class="hud-controls">
+          <div id="connectionBadge" class="mode-badge">
+            <span class="dot"></span>
+            <span id="connectionLabel">Conectando...</span>
+          </div>
+          <button id="audioToggleBtn" class="audio-btn" type="button">
+            <span id="audioIcon">🔇</span>
+            <span id="audioLabel">Activar Audio</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Termómetro de Espíritu Navideño -->
+      <aside class="thermometer-card glass-panel">
+        <div class="thermo-header">
+          <span class="thermo-label">Espíritu Navideño</span>
+          <span id="wishTotalCount" class="thermo-count">0</span>
+        </div>
+        <div class="thermo-bar-bg">
+          <div id="thermoBarFill" class="thermo-bar-fill"></div>
+        </div>
+        <div class="thermo-milestone">
+          <span id="thermoNextText">Próximos fuegos: 10 deseos</span>
+          <span id="thermoPercent">0%</span>
+        </div>
+      </aside>
+    </header>
+
+    <footer class="hud-bottom">
+      <div class="qr-card glass-panel">
+        <div id="qrCodeBox" class="qr-box"></div>
+        <div class="qr-copy">
+          <strong>Escanea y envía tu deseo</strong>
+          <span>Lanza tu esfera de luz al árbol en vivo</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/pantalla.js"></script>
+</body>
+</html>

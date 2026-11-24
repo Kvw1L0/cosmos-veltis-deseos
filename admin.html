@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noche de Deseos — Panel de Moderación</title>
+  <link rel="stylesheet" href="css/shared.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin-body">
+  <main class="admin-container">
+    <!-- Header & Interruptor de Modo -->
+    <header class="admin-header glass-panel">
+      <div class="admin-brand">
+        <span class="brand-star">✦</span>
+        <div>
+          <h1>Noche de Deseos · Control</h1>
+          <p>Moderación en vivo y disparador de escenario</p>
+        </div>
+      </div>
+
+      <div class="admin-header-right">
+        <div class="mode-switch-box">
+          <span class="mode-switch-text">
+            Voz (TTS): <span id="ttsLabel">Off</span>
+          </span>
+          <label class="switch-toggle" title="Leer deseos destacados en voz alta en la pantalla">
+            <input id="ttsToggle" type="checkbox" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="mode-switch-box">
+          <span class="mode-switch-text">
+            Modo: <span id="modeLabel">Automático</span>
+          </span>
+          <label class="switch-toggle" title="Cambiar entre Automático y Moderación Manual">
+            <input id="moderationModeToggle" type="checkbox" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div id="connectionBadge" class="mode-badge">
+          <span class="dot"></span>
+          <span id="connectionLabel">Conectando...</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Métricas en Vivo -->
+    <section class="metrics-grid">
+      <article class="metric-card glass-panel">
+        <span class="metric-label">Total Recibidos</span>
+        <strong id="metricTotal" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card glass-panel is-pending">
+        <span class="metric-label">Pendientes</span>
+        <strong id="metricPending" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card glass-panel is-approved">
+        <span class="metric-label">Aprobados</span>
+        <strong id="metricApproved" class="metric-value">0</strong>
+      </article>
+      <article class="metric-card glass-panel is-rejected">
+        <span class="metric-label">Rechazados</span>
+        <strong id="metricRejected" class="metric-value">0</strong>
+      </article>
+    </section>
+
+    <!-- Control de Escenario -->
+    <section class="stage-controls glass-panel">
+      <span class="controls-title">Control de Escenario (Pantalla Gigante)</span>
+      <div class="controls-actions">
+        <button id="sendTestBtn" class="btn btn-ghost" type="button">
+          ✦ Enviar Mensaje de Prueba
+        </button>
+        <button id="fireworksBtn" class="btn btn-gold" type="button">
+          🎆 Lanzar Fuegos Artificiales
+        </button>
+        <button id="grandFinaleBtn" class="btn btn-emerald" type="button">
+          🌟 Gran Final
+        </button>
+        <button id="resetTreeBtn" class="btn btn-danger" type="button">
+          🗑 Limpiar Pantalla / Reiniciar Árbol
+        </button>
+      </div>
+    </section>
+
+    <!-- Cola de Moderación -->
+    <section class="queue-section glass-panel">
+      <div class="queue-toolbar">
+        <h2>Cola de Deseos</h2>
+        <div class="filter-tabs" id="filterTabs">
+          <button type="button" class="filter-tab is-active" data-filter="all">Todos</button>
+          <button type="button" class="filter-tab" data-filter="pending">Pendientes</button>
+          <button type="button" class="filter-tab" data-filter="approved">Aprobados</button>
+          <button type="button" class="filter-tab" data-filter="rejected">Rechazados</button>
+        </div>
+      </div>
+
+      <div id="wishesList" class="wishes-list">
+        <div class="wish-empty">Esperando deseos en tiempo real...</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

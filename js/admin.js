@@ -1,0 +1,237 @@
+/**
+ * ============================================================================
+ * Noche de Deseos — Panel de Moderación y Control Remoto (admin.html)
+ * ============================================================================
+ */
+
+(function () {
+  "use strict";
+
+  const SAMPLE_WISHES = [
+    { author: "Equipo Innovación", message: "¡Que el próximo año esté lleno de grandes ideas y mucha salud para todos!", color: "gold", symbol: "✦" },
+    { author: "Familia Morales", message: "Paz, unión y alegría en cada hogar esta Nochebuena.", color: "red", symbol: "♥" },
+    { author: "Sofía & Lucas", message: "Gracias por un año increíble. ¡Feliz Navidad a todo el equipo!", color: "emerald", symbol: "❄" },
+    { author: "Área de Diseño", message: "Brindemos por nuevos sueños cumplidos y momentos inolvidables.", color: "gold", symbol: "🥂" }
+  ];
+
+  const STATUS_LABELS = {
+    pending: "Pendiente",
+    approved: "Aprobado",
+    rejected: "Rechazado"
+  };
+
+  const els = {
+    connectionBadge: document.getElementById("connectionBadge"),
+    connectionLabel: document.getElementById("connectionLabel"),
+    ttsToggle: document.getElementById("ttsToggle"),
+    ttsLabel: document.getElementById("ttsLabel"),
+    moderationModeToggle: document.getElementById("moderationModeToggle"),
+    modeLabel: document.getElementById("modeLabel"),
+    metricTotal: document.getElementById("metricTotal"),
+    metricPending: document.getElementById("metricPending"),
+    metricApproved: document.getElementById("metricApproved"),
+    metricRejected: document.getElementById("metricRejected"),
+    sendTestBtn: document.getElementById("sendTestBtn"),
+    fireworksBtn: document.getElementById("fireworksBtn"),
+    grandFinaleBtn: document.getElementById("grandFinaleBtn"),
+    resetTreeBtn: document.getElementById("resetTreeBtn"),
+    filterTabs: document.getElementById("filterTabs"),
+    wishesList: document.getElementById("wishesList")
+  };
+
+  let allWishes = [];
+  let activeFilter = "all";
+  let sampleIdx = 0;
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function formatTime(ts) {
+    if (!ts) return "";
+    return new Date(ts).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function updateMetrics(wishes) {
+    const pending = wishes.filter((w) => w.status === "pending").length;
+    const approved = wishes.filter((w) => w.status === "approved").length;
+    const rejected = wishes.filter((w) => w.status === "rejected").length;
+
+    els.metricTotal.textContent = wishes.length;
+    els.metricPending.textContent = pending;
+    els.metricApproved.textContent = approved;
+    els.metricRejected.textContent = rejected;
+  }
+
+  function renderWishes() {
+    let list = [...allWishes];
+    if (activeFilter !== "all") {
+      list = list.filter((w) => w.status === activeFilter);
+    }
+
+    list.sort((a, b) => {
+      if (a.status === "pending" && b.status !== "pending") return -1;
+      if (b.status === "pending" && a.status !== "pending") return 1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+
+    if (list.length === 0) {
+      els.wishesList.innerHTML = `<div class="wish-empty">No hay deseos en esta vista.</div>`;
+      return;
+    }
+
+    els.wishesList.innerHTML = list
+      .map((wish) => {
+        const status = wish.status || "pending";
+        const canApprove = status !== "approved";
+        const canReject = status !== "rejected";
+        const canHighlight = status === "approved";
+
+        return `
+          <article class="wish-row status-${status}" data-id="${escapeHtml(wish.id)}">
+            <div class="wish-row-main">
+              <div class="wish-meta">
+                <span class="wish-orb-dot ${escapeHtml(wish.color || "gold")}"></span>
+                <span class="wish-author">${escapeHtml(wish.symbol || "✦")} ${escapeHtml(wish.author)}</span>
+                <span class="status-pill ${status}">${STATUS_LABELS[status] || status}</span>
+                ${wish.flagged ? `<span class="flagged-pill">⚠ Filtro</span>` : ""}
+                <span class="wish-time">${formatTime(wish.createdAt)}</span>
+              </div>
+              <p class="wish-text">${escapeHtml(wish.message)}</p>
+            </div>
+            <div class="wish-actions">
+              <button type="button" class="btn btn-ghost" data-action="edit">✎ Editar</button>
+              ${canApprove ? `<button type="button" class="btn btn-emerald" data-action="approve">✓ Aprobar</button>` : ""}
+              ${canReject ? `<button type="button" class="btn btn-danger" data-action="reject">✕ Rechazar</button>` : ""}
+              ${canHighlight ? `<button type="button" class="btn btn-gold" data-action="highlight">★ Destacar ahora</button>` : ""}
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  async function init() {
+    const { isDemoMode } = await window.NocheDeseosDB.init();
+    if (isDemoMode) {
+      els.connectionLabel.textContent = "Modo Demo";
+    } else {
+      els.connectionBadge.classList.add("is-live");
+      els.connectionLabel.textContent = "En Vivo";
+    }
+
+    window.NocheDeseosDB.subscribeSettings((settings) => {
+      const isManual = settings.moderationMode === "manual";
+      els.moderationModeToggle.checked = isManual;
+      els.modeLabel.textContent = isManual ? "Moderación Manual" : "Automático";
+
+      const ttsOn = Boolean(settings.ttsEnabled);
+      els.ttsToggle.checked = ttsOn;
+      els.ttsLabel.textContent = ttsOn ? "On" : "Off";
+    });
+
+    window.NocheDeseosDB.subscribeWishes((wishes) => {
+      allWishes = wishes;
+      updateMetrics(wishes);
+      renderWishes();
+    });
+
+    // Switch de Voz (TTS)
+    els.ttsToggle.addEventListener("change", async (e) => {
+      await window.NocheDeseosDB.setTtsEnabled(e.target.checked);
+    });
+
+    // Switch de Modo (Automático vs Manual)
+    els.moderationModeToggle.addEventListener("change", async (e) => {
+      const mode = e.target.checked ? "manual" : "auto";
+      await window.NocheDeseosDB.setModerationMode(mode);
+    });
+
+    // Filtros
+    els.filterTabs.addEventListener("click", (e) => {
+      const tab = e.target.closest(".filter-tab");
+      if (!tab) return;
+      els.filterTabs.querySelectorAll(".filter-tab").forEach((t) => t.classList.remove("is-active"));
+      tab.classList.add("is-active");
+      activeFilter = tab.dataset.filter || "all";
+      renderWishes();
+    });
+
+    // Acciones por deseo
+    els.wishesList.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const row = btn.closest(".wish-row");
+      const id = row?.dataset.id;
+      if (!id) return;
+
+      const action = btn.dataset.action;
+      if (action === "approve") {
+        await window.NocheDeseosDB.updateWishStatus(id, "approved");
+      } else if (action === "reject") {
+        await window.NocheDeseosDB.updateWishStatus(id, "rejected");
+      } else if (action === "highlight") {
+        await window.NocheDeseosDB.triggerHighlight(id);
+      } else if (action === "edit") {
+        const wish = allWishes.find((w) => w.id === id);
+        if (!wish) return;
+        const updated = await window.NDModal.editWish(wish);
+        if (updated) {
+          await window.NocheDeseosDB.updateWishContent(id, updated);
+        }
+      }
+    });
+
+    // Control de Escenario: Mensaje de Prueba
+    els.sendTestBtn.addEventListener("click", async () => {
+      const sample = SAMPLE_WISHES[sampleIdx % SAMPLE_WISHES.length];
+      sampleIdx += 1;
+      await window.NocheDeseosDB.addWish(sample);
+    });
+
+    // Control de Escenario: Fuegos Artificiales
+    els.fireworksBtn.addEventListener("click", async () => {
+      await window.NocheDeseosDB.triggerFireworks();
+    });
+
+    // Control de Escenario: Gran Final
+    els.grandFinaleBtn.addEventListener("click", async () => {
+      const msg = await window.NDModal.promptInput(
+        "Se lanzarán 10 segundos de fuegos artificiales continuos, giro dorado del árbol y el mensaje de cierre:",
+        {
+          title: "Disparar Gran Final",
+          icon: "🌟",
+          defaultValue: "¡Feliz Navidad y Próspero Año Nuevo!",
+          placeholder: "Mensaje institucional de cierre...",
+          confirmText: "¡Lanzar Gran Final!",
+          cancelText: "Cancelar"
+        }
+      );
+      if (msg !== null) {
+        await window.NocheDeseosDB.triggerGrandFinale(msg.trim() || "¡Feliz Navidad y Próspero Año Nuevo!");
+      }
+    });
+
+    // Control de Escenario: Limpiar Pantalla / Reiniciar Árbol
+    els.resetTreeBtn.addEventListener("click", async () => {
+      const confirmed = await window.NDModal.confirm(
+        "Se eliminarán todos los deseos acumulados y se reiniciará el árbol en la pantalla gigante. Esta acción no se puede deshacer.",
+        {
+          title: "¿Reiniciar Escenario?",
+          icon: "⚠",
+          variant: "danger",
+          confirmText: "Sí, reiniciar",
+          cancelText: "Cancelar",
+          confirmClass: "btn-danger"
+        }
+      );
+      if (confirmed) {
+        await window.NocheDeseosDB.resetAll();
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
