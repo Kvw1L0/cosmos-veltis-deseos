@@ -317,7 +317,8 @@
     const centerY = isPortrait ? H * 0.37 : H * 0.43;
     const topY = centerY;
     const bottomY = H * 0.84;
-    const maxRadius = isPortrait ? Math.min(W * 0.42, H * 0.32) : Math.min(W * 0.38, H * 0.46);
+    const baseRadius = isPortrait ? Math.min(W * 0.42, H * 0.32) : Math.min(W * 0.38, H * 0.46);
+    const maxRadius = baseRadius * 1.35;
     return { centerX, centerY, topY, bottomY, maxRadius };
   }
 
@@ -807,7 +808,7 @@
     // Sol Central de Plasma ("Estrella de Origen")
     const wishScale = 1 + Math.min(0.65, approvedWishes.length * 0.015);
     const starPulse = (1 + Math.sin(frameTick * 0.04) * 0.06 + treePulseBoost * 0.18) * wishScale;
-    const sunRadius = 32 * starPulse;
+    const sunRadius = 38 * starPulse;
 
     // Corona atmosférica de plasma
     const outerCorona = ctx.createRadialGradient(centerX, cY, sunRadius * 0.4, centerX, cY, sunRadius * 4.5);
