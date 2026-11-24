@@ -1053,8 +1053,6 @@
       { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }
     );
 
-    clearTimeout(spotlightTimer);
-    const displayDuration = isIdle ? 8000 : getAdaptiveDurationMs();
     spotlightTimer = setTimeout(() => {
       gsap.to(card, {
         opacity: 0,
