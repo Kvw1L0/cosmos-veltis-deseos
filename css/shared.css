@@ -2,17 +2,18 @@
    Noche de Deseos — Shared Design System & Custom Modals
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Montserrat:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap');
 
 :root {
-  /* Color Palette — High contrast for LED & mobile OLED */
-  --bg-night-top: #060B19;
-  --bg-night-bottom: #0B1F1A;
-  --bg-gradient: linear-gradient(155deg, var(--bg-night-top) 0%, #08131E 52%, var(--bg-night-bottom) 100%);
+  /* Color Palette — KV "Hilos de Oro" (Obsidiana + Ámbar/Oro Luminoso) */
+  --bg-night-top: #040405;
+  --bg-night-bottom: #140B03;
+  --bg-gradient: radial-gradient(ellipse at 50% 92%, rgba(212, 134, 24, 0.24) 0%, rgba(24, 15, 5, 0.85) 38%, #040405 78%);
 
-  --gold: #FFD166;
-  --gold-glow: rgba(255, 209, 102, 0.45);
-  --gold-border: rgba(255, 209, 102, 0.32);
+  --gold: #F5B82E;
+  --gold-bright: #FFD97D;
+  --gold-glow: rgba(245, 184, 46, 0.5);
+  --gold-border: rgba(245, 184, 46, 0.38);
 
   --crimson: #E63946;
   --crimson-glow: rgba(230, 57, 70, 0.45);
@@ -20,19 +21,20 @@
   --emerald: #2EC4B6;
   --emerald-glow: rgba(46, 196, 182, 0.45);
 
-  --text-warm: #F8F9FA;
-  --text-muted: rgba(248, 249, 250, 0.68);
-  --text-dim: rgba(248, 249, 250, 0.45);
+  --text-warm: #F8F6F0;
+  --text-muted: rgba(248, 246, 240, 0.72);
+  --text-dim: rgba(248, 246, 240, 0.48);
 
   /* Glassmorphism */
-  --glass-bg: rgba(10, 18, 34, 0.62);
-  --glass-bg-strong: rgba(8, 14, 28, 0.82);
-  --glass-blur: blur(12px);
-  --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(255, 209, 102, 0.08);
+  --glass-bg: rgba(10, 9, 8, 0.72);
+  --glass-bg-strong: rgba(8, 7, 6, 0.9);
+  --glass-blur: blur(14px);
+  --glass-shadow: 0 14px 44px rgba(0, 0, 0, 0.72), 0 0 28px rgba(245, 184, 46, 0.1);
 
   /* Typography */
-  --font-display: 'Cinzel', Georgia, serif;
-  --font-ui: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Montserrat', 'Outfit', sans-serif;
+  --font-serif: 'Cinzel', Georgia, serif;
+  --font-ui: 'Outfit', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* Radii & Spacing */
   --radius-sm: 10px;

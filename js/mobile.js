@@ -340,11 +340,12 @@
     c.height = 1920;
     const g = c.getContext("2d");
 
-    // Fondo nocturno
-    const grad = g.createLinearGradient(0, 0, 400, 1920);
-    grad.addColorStop(0, "#060B19");
-    grad.addColorStop(0.55, "#08131E");
-    grad.addColorStop(1, "#0B1F1A");
+    // Fondo KV Hilos de Oro (obsidiana + horizonte ámbar)
+    const grad = g.createLinearGradient(0, 0, 0, 1920);
+    grad.addColorStop(0, "#040405");
+    grad.addColorStop(0.65, "#0B0805");
+    grad.addColorStop(0.88, "#261505");
+    grad.addColorStop(1, "#090705");
     g.fillStyle = grad;
     g.fillRect(0, 0, 1080, 1920);
 
@@ -355,23 +356,23 @@
       const sr = 1 + (i % 3);
       g.beginPath();
       g.arc(sx, sy, sr, 0, Math.PI * 2);
-      g.fillStyle = `rgba(255, 209, 102, ${0.25 + (i % 5) * 0.12})`;
+      g.fillStyle = `rgba(245, 184, 46, ${0.25 + (i % 5) * 0.12})`;
       g.fill();
     }
 
     // Marco doble postal
-    g.strokeStyle = "rgba(255, 209, 102, 0.55)";
+    g.strokeStyle = "rgba(245, 184, 46, 0.58)";
     g.lineWidth = 4;
     g.strokeRect(70, 140, 940, 1640);
-    g.strokeStyle = "rgba(255, 209, 102, 0.25)";
+    g.strokeStyle = "rgba(245, 184, 46, 0.25)";
     g.lineWidth = 2;
     g.strokeRect(92, 162, 896, 1596);
 
     // Título superior
     g.textAlign = "center";
-    g.fillStyle = "#FFD166";
-    g.font = "600 34px Outfit, sans-serif";
-    g.fillText("✦  NOCHE DE DESEOS  ✦", 540, 310);
+    g.fillStyle = "#F5B82E";
+    g.font = "600 32px Montserrat, Outfit, sans-serif";
+    g.fillText("✦  HILOS DE ORO · DESEOS 2027  ✦", 540, 310);
 
     // Esfera luminosa central
     const rgb = COLOR_RGB[state.color] || COLOR_RGB.gold;

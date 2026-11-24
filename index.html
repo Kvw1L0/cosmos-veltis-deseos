@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Noche de Deseos — Envía tu deseo</title>
+  <title>Hilos de Oro · Un mensaje para 2027</title>
   <link rel="stylesheet" href="css/shared.css" />
   <link rel="stylesheet" href="css/mobile.css" />
 </head>
@@ -13,8 +13,11 @@
   <main class="mobile-shell">
     <header class="mobile-header">
       <div class="brand-title">
-        <span class="brand-star">✦</span>
-        <h1>Noche de Deseos</h1>
+        <svg width="24" height="21" viewBox="0 0 64 56" fill="none" aria-hidden="true">
+          <path d="M4 4H60L32 52L4 4Z" stroke="#F5B82E" stroke-width="4"/>
+          <path d="M21 15L32 35L43 15" stroke="#F5B82E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1>HILOS <span>DE ORO</span></h1>
       </div>
       <div id="connectionBadge" class="mode-badge">
         <span class="dot"></span>
@@ -25,10 +28,10 @@
     <section class="steps-stage">
       <!-- PASO 1: Identificación -->
       <article id="step1" class="step-card glass-panel">
-        <span class="step-eyebrow">Paso 1 de 3</span>
-        <h2 class="step-heading">¿Quién envía este deseo?</h2>
+        <span class="step-eyebrow">Deseos 2027 · Paso 1 de 3</span>
+        <h2 class="step-heading">Cada persona es un hilo de oro</h2>
         <p class="step-subtitle">
-          Tu nombre o equipo aparecerá junto a tu esfera de luz en la pantalla gigante.
+          Tu nombre o equipo brillará junto a tu mensaje en el árbol dorado del escenario.
         </p>
         <div class="field-group">
           <label class="field-label" for="authorInput">Nombre o Equipo</label>
@@ -37,7 +40,7 @@
             class="text-input"
             type="text"
             maxlength="36"
-            placeholder="Ej: Camila López o Equipo Innovación"
+            placeholder="Ej: Camila López o Equipo Faena"
             autocomplete="name"
           />
         </div>
@@ -53,25 +56,25 @@
           <button id="editAuthorBtn" class="link-btn" type="button">Cambiar</button>
         </div>
 
-        <span class="step-eyebrow">Paso 2 de 3</span>
-        <h2 class="step-heading">Escribe o dicta tu deseo</h2>
+        <span class="step-eyebrow">Deseos 2027 · Paso 2 de 3</span>
+        <h2 class="step-heading">Un mensaje para 2027</h2>
 
         <div class="field-group">
           <div class="field-label">
-            <label for="wishInput">Tu mensaje navideño</label>
+            <label for="wishInput">¿Qué te dirías a ti mismo en 2027?</label>
             <span id="charCounter" class="char-counter">0 / 140</span>
           </div>
           <div class="inspiration-chips" id="inspirationChips">
-            <button type="button" class="chip-btn" data-template="Que esta Navidad nos regale salud, paz y mucha unión en cada hogar.">✦ Salud y unión</button>
-            <button type="button" class="chip-btn" data-template="¡Por un nuevo año lleno de logros, grandes ideas y trabajo en equipo!">🚀 Éxito al equipo</button>
-            <button type="button" class="chip-btn" data-template="¡Muy Feliz Navidad para todos! Que nunca falte la alegría y los sueños.">🎄 Feliz Navidad</button>
+            <button type="button" class="chip-btn" data-template="En 2027 quiero seguir tejiendo vínculos reales y dando lo mejor en cada desafío.">✦ Propósito 2027</button>
+            <button type="button" class="chip-btn" data-template="Gracias por construir juntos cada logro. ¡Porque lo que hacemos importa!">🚀 Orgullo Veltis</button>
+            <button type="button" class="chip-btn" data-template="Que el 2027 nos encuentre unidos, con salud y nuevos sueños por cumplir.">✨ Volver al origen</button>
           </div>
           <div class="textarea-wrap">
             <textarea
               id="wishInput"
               class="wish-textarea"
               maxlength="140"
-              placeholder="Que esta Navidad nos encuentre unidos, con salud y nuevos sueños por cumplir..."
+              placeholder="Escribe aquí tu mensaje para 2027..."
             ></textarea>
             <button
               id="micBtn"
@@ -204,7 +207,7 @@
     </section>
 
     <footer class="mobile-footer">
-      Experiencia interactiva en tiempo real · Noche de Deseos
+      Cada persona es un hilo de oro · Lo que haces importa
     </footer>
   </main>
 

@@ -8,10 +8,10 @@
   "use strict";
 
   const SAMPLE_WISHES = [
-    { author: "Equipo Innovación", message: "¡Que el próximo año esté lleno de grandes ideas y mucha salud para todos!", color: "gold", symbol: "✦" },
-    { author: "Familia Morales", message: "Paz, unión y alegría en cada hogar esta Nochebuena.", color: "red", symbol: "♥" },
-    { author: "Sofía & Lucas", message: "Gracias por un año increíble. ¡Feliz Navidad a todo el equipo!", color: "emerald", symbol: "❄" },
-    { author: "Área de Diseño", message: "Brindemos por nuevos sueños cumplidos y momentos inolvidables.", color: "gold", symbol: "🥂" }
+    { author: "Equipo Faena", message: "En 2027 seguiremos tejiendo vínculos reales y creciendo juntos. ¡Lo que hacemos importa!", color: "gold", symbol: "✦" },
+    { author: "Operaciones Veltis", message: "Gracias por cada jornada compartida. Que el próximo año nos encuentre más unidos.", color: "red", symbol: "♥" },
+    { author: "Sofía & Lucas", message: "Volver al origen es recordar que cada persona es un hilo de oro en esta historia.", color: "emerald", symbol: "❄" },
+    { author: "Área de Personas", message: "Brindemos por un 2027 lleno de salud, propósito y grandes metas cumplidas.", color: "gold", symbol: "🥂" }
   ];
 
   const STATUS_LABELS = {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Noche de Deseos — Pantalla Escenario</title>
+  <title>Hilos de Oro · Deseos 2027 — Pantalla Escenario</title>
   <link rel="stylesheet" href="css/shared.css" />
   <link rel="stylesheet" href="css/pantalla.css" />
 </head>
@@ -13,7 +13,7 @@
   <!-- Banner de Hito / Clímax -->
   <div id="milestoneBanner" class="milestone-banner" aria-live="polite"></div>
 
-  <!-- Tarjeta Cinematográfica de Deseo en Primer Plano (Postal Navideña) -->
+  <!-- Tarjeta Cinematográfica de Deseo en Primer Plano (Postal Hilos de Oro) -->
   <div class="wish-spotlight-container" aria-live="polite">
     <div id="floatingReactionsLayer" class="floating-reactions-layer" aria-hidden="true"></div>
     <article id="spotlightCard" class="wish-spotlight-card">
@@ -26,12 +26,12 @@
       <img id="spotlightAvatar" class="spotlight-avatar is-hidden" alt="" />
       <div class="spotlight-tag">
         <span id="spotlightOrbDot" class="spotlight-orb-dot color-gold"></span>
-        <span id="spotlightBadgeText">Nuevo Deseo</span>
+        <span id="spotlightBadgeText">Deseo 2027</span>
       </div>
       <blockquote id="spotlightMessage" class="spotlight-message"></blockquote>
       <div class="postcard-divider" aria-hidden="true">
         <span></span>
-        <i>✦ ❄ ✦</i>
+        <i>✦ HILOS DE ORO ✦</i>
         <span></span>
       </div>
       <p id="spotlightAuthor" class="spotlight-author"></p>
@@ -42,10 +42,16 @@
   <div class="stage-hud">
     <header class="hud-top">
       <div class="hud-brand">
-        <h1 class="hud-title">
-          <span>✦</span>
-          <span>Noche de Deseos</span>
-        </h1>
+        <div class="hud-brand-lockup">
+          <svg class="veltis-mark" width="38" height="34" viewBox="0 0 64 56" fill="none" aria-hidden="true">
+            <path d="M4 4H60L32 52L4 4Z" stroke="#F5B82E" stroke-width="3.5"/>
+            <path d="M21 15L32 35L43 15" stroke="#F5B82E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <h1 class="hud-title">H I L O S &nbsp; <span>D E &nbsp; O R O</span></h1>
+            <p class="hud-subtitle">VOLVER AL ORIGEN · DESEOS 2027</p>
+          </div>
+        </div>
         <div class="hud-controls">
           <div id="connectionBadge" class="mode-badge">
             <span class="dot"></span>
@@ -78,8 +84,8 @@
       <div class="qr-card glass-panel">
         <div id="qrCodeBox" class="qr-box"></div>
         <div class="qr-copy">
-          <strong>Escanea y envía tu deseo</strong>
-          <span>Lanza tu esfera de luz al árbol en vivo</span>
+          <strong>Un mensaje para 2027</strong>
+          <span>Escanea y comparte tu mensaje · Lo que haces importa</span>
         </div>
       </div>
     </footer>

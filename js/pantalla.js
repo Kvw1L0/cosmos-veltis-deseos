@@ -266,25 +266,24 @@
     }
 
     treeParticles.length = 0;
-    const TOTAL_TREE_POINTS = 560;
-    const PINE_GREENS = [
-      "22, 118, 64",   // Pino profundo
-      "34, 156, 84",   // Abeto vibrante
-      "54, 188, 108",  // Verde navideño luminoso
-      "18, 94, 52"     // Sombra de pino
+    const TOTAL_TREE_POINTS = 580;
+    const GOLDEN_SPARKS = [
+      "255, 244, 204", // Destello champagne
+      "255, 217, 125", // Oro cálido
+      "245, 184, 46",  // Hilo de oro principal
+      "214, 138, 22"   // Ámbar profundo
     ];
     for (let i = 0; i < TOTAL_TREE_POINTS; i++) {
       const t = i / TOTAL_TREE_POINTS;
       const spiralTurns = 8.5;
       const angle = t * Math.PI * 2 * spiralTurns + (Math.random() - 0.5) * 0.45;
-      const isSubtleGold = i % 11 === 0; // ~9% destellos dorados sutiles entre el pino
-      const pineRgb = PINE_GREENS[i % PINE_GREENS.length];
+      const goldRgb = GOLDEN_SPARKS[i % GOLDEN_SPARKS.length];
       treeParticles.push({
         t,
         angle,
         jitterR: (Math.random() - 0.5) * 18,
-        size: 1.5 + (1 - t * 0.45) * 2.2,
-        color: isSubtleGold ? COLOR_MAP.gold.rgb : pineRgb,
+        size: 1.45 + (1 - t * 0.45) * 2.25,
+        color: goldRgb,
         twinkleOffset: Math.random() * Math.PI * 2
       });
     }
@@ -505,27 +504,68 @@
     snowGustBoost *= 0.985;
     if (finaleSpinBoost > 0) finaleSpinBoost *= 0.996;
 
-    // Fondo degradado nocturno
-    const grad = ctx.createLinearGradient(0, 0, W * 0.4, H);
-    grad.addColorStop(0, "#060B19");
-    grad.addColorStop(0.55, "#08131E");
-    grad.addColorStop(1, "#0B1F1A");
+    // Fondo KV Hilos de Oro (cielo obsidiana + horizonte ámbar dorado)
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#040405");
+    grad.addColorStop(0.62, "#0B0805");
+    grad.addColorStop(0.86, "#241405");
+    grad.addColorStop(1, "#090705");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
+    // Resplandor solar/ámbar en el horizonte central (KV Volver al Origen)
+    const horizonGlow = ctx.createRadialGradient(W * 0.5, H * 0.86, 12, W * 0.5, H * 0.86, W * 0.46);
+    horizonGlow.addColorStop(0, "rgba(245, 184, 46, 0.28)");
+    horizonGlow.addColorStop(0.45, "rgba(196, 112, 18, 0.12)");
+    horizonGlow.addColorStop(1, "rgba(4, 4, 5, 0)");
+    ctx.fillStyle = horizonGlow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Silueta de cordillera oscura en el horizonte inferior
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, H * 0.88);
+    ctx.lineTo(W * 0.14, H * 0.83);
+    ctx.lineTo(W * 0.28, H * 0.87);
+    ctx.lineTo(W * 0.44, H * 0.84);
+    ctx.lineTo(W * 0.58, H * 0.88);
+    ctx.lineTo(W * 0.74, H * 0.82);
+    ctx.lineTo(W * 0.89, H * 0.86);
+    ctx.lineTo(W, H * 0.83);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(6, 5, 4, 0.88)";
+    ctx.fill();
+
+    // Hilos de Oro fluidos cruzando el escenario
+    for (let tIdx = 0; tIdx < 3; tIdx++) {
+      ctx.beginPath();
+      const baseY = H * (0.77 + tIdx * 0.045);
+      const amp = 18 + tIdx * 10;
+      const phase = frameTick * (0.008 + tIdx * 0.003) + tIdx * 1.6;
+      for (let x = 0; x <= W; x += 28) {
+        const y = baseY + Math.sin(x * 0.0045 + phase) * amp;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = `rgba(245, 184, 46, ${0.18 - tIdx * 0.04})`;
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+    }
+
     // Flash cálido durante fuegos artificiales
     if (skyFlashAlpha > 0.005) {
-      ctx.fillStyle = `rgba(255, 209, 102, ${skyFlashAlpha})`;
+      ctx.fillStyle = `rgba(245, 184, 46, ${skyFlashAlpha})`;
       ctx.fillRect(0, 0, W, H);
     }
 
     const { centerX, topY, bottomY, maxRadius } = getTreeGeometry();
 
-    // Reflejo en el piso helado debajo del árbol
+    // Reflejo dorado en el suelo debajo del árbol
     const floorGlow = ctx.createRadialGradient(centerX, bottomY + 14, 10, centerX, bottomY + 14, maxRadius * 1.45);
-    floorGlow.addColorStop(0, "rgba(255, 209, 102, 0.16)");
-    floorGlow.addColorStop(0.45, "rgba(46, 196, 182, 0.09)");
-    floorGlow.addColorStop(1, "rgba(6, 11, 25, 0)");
+    floorGlow.addColorStop(0, "rgba(245, 184, 46, 0.22)");
+    floorGlow.addColorStop(0.45, "rgba(196, 118, 18, 0.1)");
+    floorGlow.addColorStop(1, "rgba(4, 4, 5, 0)");
     ctx.save();
     ctx.translate(centerX, bottomY + 14);
     ctx.scale(1.35, 0.25);
@@ -536,11 +576,11 @@
     ctx.fill();
     ctx.restore();
 
-    // Resplandor ambiental detrás del árbol
+    // Resplandor ambiental detrás del árbol dorado
     const glow = ctx.createRadialGradient(centerX, (topY + bottomY) * 0.52, 10, centerX, (topY + bottomY) * 0.52, H * 0.45);
-    glow.addColorStop(0, "rgba(46, 196, 182, 0.11)");
-    glow.addColorStop(0.5, "rgba(255, 209, 102, 0.05)");
-    glow.addColorStop(1, "rgba(6, 11, 25, 0)");
+    glow.addColorStop(0, "rgba(245, 184, 46, 0.14)");
+    glow.addColorStop(0.5, "rgba(214, 138, 22, 0.06)");
+    glow.addColorStop(1, "rgba(4, 4, 5, 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
