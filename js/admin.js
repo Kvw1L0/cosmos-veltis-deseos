@@ -33,6 +33,7 @@
     metricRejected: document.getElementById("metricRejected"),
     sendTestBtn: document.getElementById("sendTestBtn"),
     fireworksBtn: document.getElementById("fireworksBtn"),
+    goldenTicketBtn: document.getElementById("goldenTicketBtn"),
     grandFinaleBtn: document.getElementById("grandFinaleBtn"),
     resetTreeBtn: document.getElementById("resetTreeBtn"),
     filterTabs: document.getElementById("filterTabs"),
@@ -194,6 +195,29 @@
     // Control de Escenario: Fuegos Artificiales
     els.fireworksBtn.addEventListener("click", async () => {
       await window.NocheDeseosDB.triggerFireworks();
+    });
+
+    // Sorteo Esfera Dorada (Golden Ticket)
+    els.goldenTicketBtn.addEventListener("click", async () => {
+      const approved = allWishes.filter((w) => w.status === "approved");
+      if (approved.length === 0) {
+        window.NDModal.alert("Aún no hay deseos aprobados para realizar el sorteo.", {
+          title: "Sin participantes",
+          icon: "🎟"
+        });
+        return;
+      }
+      const winner = approved[Math.floor(Math.random() * approved.length)];
+      const code = "ND-" + Math.floor(1000 + Math.random() * 9000);
+      await window.NocheDeseosDB.triggerGoldenTicket(winner.id, code);
+      window.NDModal.alert(
+        `Ganador: ${winner.author}\nCódigo: ${code}\n"${winner.message}"`,
+        {
+          title: "¡Esfera Dorada Sorteada!",
+          icon: "🎟",
+          variant: "success"
+        }
+      );
     });
 
     // Control de Escenario: Gran Final

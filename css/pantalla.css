@@ -361,6 +361,37 @@ body.is-hud-hidden .hud-controls {
   letter-spacing: 0.04em;
 }
 
+.spotlight-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2.5px solid var(--gold);
+  box-shadow: 0 0 22px rgba(255, 209, 102, 0.5);
+  margin: 0 auto 12px;
+  display: block;
+}
+
+.spotlight-avatar.is-hidden {
+  display: none;
+}
+
+.floating-reactions-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+  overflow: hidden;
+}
+
+.floating-reaction {
+  position: absolute;
+  bottom: 120px;
+  font-size: 2.4rem;
+  filter: drop-shadow(0 0 12px rgba(255, 209, 102, 0.7));
+  will-change: transform, opacity;
+}
+
 /* Bottom HUD + QR Code Block */
 .hud-bottom {
   display: flex;

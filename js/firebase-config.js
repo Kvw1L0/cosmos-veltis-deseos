@@ -229,7 +229,10 @@ function containsBlockedWords(text) {
       highlight: null,
       reset: 0,
       spark: null,
-      grandFinale: null
+      grandFinale: null,
+      reaction: null,
+      snowGust: 0,
+      goldenTicket: null
     }
   };
 
@@ -251,7 +254,10 @@ function containsBlockedWords(text) {
     const settingsListeners = new Set();
     const commandListeners = new Set();
 
-    let lastCommandState = { fireworks: 0, highlightTs: 0, reset: 0, sparkTs: 0, finaleTs: 0 };
+    let lastCommandState = {
+      fireworks: 0, highlightTs: 0, reset: 0, sparkTs: 0, finaleTs: 0,
+      reactionTs: 0, snowGust: 0, goldenTicketTs: 0
+    };
 
     function readState() {
       try {
@@ -298,6 +304,18 @@ function containsBlockedWords(text) {
         lastCommandState.finaleTs = cmds.grandFinale.timestamp;
         commandListeners.forEach((cb) => cb({ type: "grandFinale", message: cmds.grandFinale.message, timestamp: cmds.grandFinale.timestamp }));
       }
+      if (cmds.reaction && cmds.reaction.timestamp > lastCommandState.reactionTs) {
+        lastCommandState.reactionTs = cmds.reaction.timestamp;
+        commandListeners.forEach((cb) => cb({ type: "reaction", emoji: cmds.reaction.emoji, wishId: cmds.reaction.wishId, timestamp: cmds.reaction.timestamp }));
+      }
+      if (cmds.snowGust && cmds.snowGust > lastCommandState.snowGust) {
+        lastCommandState.snowGust = cmds.snowGust;
+        commandListeners.forEach((cb) => cb({ type: "snowGust", timestamp: cmds.snowGust }));
+      }
+      if (cmds.goldenTicket && cmds.goldenTicket.timestamp > lastCommandState.goldenTicketTs) {
+        lastCommandState.goldenTicketTs = cmds.goldenTicket.timestamp;
+        commandListeners.forEach((cb) => cb({ type: "goldenTicket", wishId: cmds.goldenTicket.wishId, code: cmds.goldenTicket.code, timestamp: cmds.goldenTicket.timestamp }));
+      }
       if (cmds.reset && cmds.reset > lastCommandState.reset) {
         lastCommandState.reset = cmds.reset;
         commandListeners.forEach((cb) => cb({ type: "reset", timestamp: cmds.reset }));
@@ -310,7 +328,10 @@ function containsBlockedWords(text) {
       highlightTs: initial.commands.highlight ? initial.commands.highlight.timestamp : 0,
       reset: initial.commands.reset || 0,
       sparkTs: initial.commands.spark ? initial.commands.spark.timestamp : 0,
-      finaleTs: initial.commands.grandFinale ? initial.commands.grandFinale.timestamp : 0
+      finaleTs: initial.commands.grandFinale ? initial.commands.grandFinale.timestamp : 0,
+      reactionTs: initial.commands.reaction ? initial.commands.reaction.timestamp : 0,
+      snowGust: initial.commands.snowGust || 0,
+      goldenTicketTs: initial.commands.goldenTicket ? initial.commands.goldenTicket.timestamp : 0
     };
     if (!localStorage.getItem(STORAGE_KEY)) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
@@ -346,7 +367,7 @@ function containsBlockedWords(text) {
         commandListeners.add(cb);
         return () => commandListeners.delete(cb);
       },
-      async addWish({ author, message, color, symbol }) {
+      async addWish({ author, message, color, symbol, avatar = null }) {
         const state = readState();
         const now = Date.now();
         const flagged = containsBlockedWords(message) || containsBlockedWords(author);
@@ -357,6 +378,7 @@ function containsBlockedWords(text) {
           message: message.trim(),
           color: color || "gold",
           symbol: symbol || "✦",
+          avatar: avatar || null,
           flagged,
           status: isAuto ? "approved" : "pending",
           createdAt: now,
@@ -418,6 +440,21 @@ function containsBlockedWords(text) {
         state.commands.grandFinale = { message, timestamp: Date.now() };
         writeState(state, "command");
       },
+      async triggerReaction(emoji, wishId) {
+        const state = readState();
+        state.commands.reaction = { emoji, wishId, timestamp: Date.now() };
+        writeState(state, "command");
+      },
+      async triggerSnowGust() {
+        const state = readState();
+        state.commands.snowGust = Date.now();
+        writeState(state, "command");
+      },
+      async triggerGoldenTicket(wishId, code) {
+        const state = readState();
+        state.commands.goldenTicket = { wishId, code, timestamp: Date.now() };
+        writeState(state, "command");
+      },
       async resetAll() {
         const state = readState();
         state.wishes = {};
@@ -443,7 +480,10 @@ function containsBlockedWords(text) {
       highlightTs: Date.now(),
       reset: Date.now(),
       sparkTs: Date.now(),
-      finaleTs: Date.now()
+      finaleTs: Date.now(),
+      reactionTs: Date.now(),
+      snowGust: Date.now(),
+      goldenTicketTs: Date.now()
     };
 
     async function ensureInit() {
@@ -519,6 +559,18 @@ function containsBlockedWords(text) {
               commandBaseline.finaleTs = cmds.grandFinale.timestamp;
               cb({ type: "grandFinale", message: cmds.grandFinale.message, timestamp: cmds.grandFinale.timestamp });
             }
+            if (cmds.reaction && cmds.reaction.timestamp > commandBaseline.reactionTs) {
+              commandBaseline.reactionTs = cmds.reaction.timestamp;
+              cb({ type: "reaction", emoji: cmds.reaction.emoji, wishId: cmds.reaction.wishId, timestamp: cmds.reaction.timestamp });
+            }
+            if (cmds.snowGust && cmds.snowGust > commandBaseline.snowGust) {
+              commandBaseline.snowGust = cmds.snowGust;
+              cb({ type: "snowGust", timestamp: cmds.snowGust });
+            }
+            if (cmds.goldenTicket && cmds.goldenTicket.timestamp > commandBaseline.goldenTicketTs) {
+              commandBaseline.goldenTicketTs = cmds.goldenTicket.timestamp;
+              cb({ type: "goldenTicket", wishId: cmds.goldenTicket.wishId, code: cmds.goldenTicket.code, timestamp: cmds.goldenTicket.timestamp });
+            }
             if (cmds.reset && cmds.reset > commandBaseline.reset) {
               commandBaseline.reset = cmds.reset;
               cb({ type: "reset", timestamp: cmds.reset });
@@ -527,7 +579,7 @@ function containsBlockedWords(text) {
         });
         return () => unsub();
       },
-      async addWish({ author, message, color, symbol }) {
+      async addWish({ author, message, color, symbol, avatar = null }) {
         await ensureInit();
         const now = Date.now();
         const flagged = containsBlockedWords(message) || containsBlockedWords(author);
@@ -539,6 +591,7 @@ function containsBlockedWords(text) {
           message: message.trim(),
           color: color || "gold",
           symbol: symbol || "✦",
+          avatar: avatar || null,
           flagged,
           status: isAuto ? "approved" : "pending",
           createdAt: now,
@@ -597,6 +650,22 @@ function containsBlockedWords(text) {
         await ensureInit();
         await fbDb.update(fbDb.ref(db, "commands"), {
           grandFinale: { message, timestamp: Date.now() }
+        });
+      },
+      async triggerReaction(emoji, wishId) {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, "commands"), {
+          reaction: { emoji, wishId, timestamp: Date.now() }
+        });
+      },
+      async triggerSnowGust() {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, "commands"), { snowGust: Date.now() });
+      },
+      async triggerGoldenTicket(wishId, code) {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, "commands"), {
+          goldenTicket: { wishId, code, timestamp: Date.now() }
         });
       },
       async resetAll() {

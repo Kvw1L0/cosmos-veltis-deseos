@@ -231,11 +231,13 @@
     message: "",
     color: "gold",
     symbol: "✦",
+    avatar: null,
     currentStep: 1,
     isLaunching: false,
     lastWishId: null,
     activeWishId: null,
-    latestWishes: []
+    latestWishes: [],
+    myWishIds: JSON.parse(localStorage.getItem("nd_my_wish_ids") || "[]")
   };
 
   const els = {
@@ -257,19 +259,46 @@
     micBtn: document.getElementById("micBtn"),
     colorPicker: document.getElementById("colorPicker"),
     symbolPicker: document.getElementById("symbolPicker"),
+    selfieInput: document.getElementById("selfieInput"),
+    addSelfieBtn: document.getElementById("addSelfieBtn"),
+    clearSelfieBtn: document.getElementById("clearSelfieBtn"),
+    selfieThumb: document.getElementById("selfieThumb"),
+    selfieStatusText: document.getElementById("selfieStatusText"),
     prepareWishBtn: document.getElementById("prepareWishBtn"),
     ornamentSphere: document.getElementById("ornamentSphere"),
+    ornamentAvatar: document.getElementById("ornamentAvatar"),
     ornamentSymbol: document.getElementById("ornamentSymbol"),
     spherePreviewText: document.getElementById("spherePreviewText"),
     backToEditBtn: document.getElementById("backToEditBtn"),
+    blowToLaunchBtn: document.getElementById("blowToLaunchBtn"),
     liveStatusPill: document.getElementById("liveStatusPill"),
     confirmationMsg: document.getElementById("confirmationMsg"),
+    stageReactionsBox: document.getElementById("stageReactionsBox"),
+    stageActiveAuthor: document.getElementById("stageActiveAuthor"),
+    reactionBtns: document.getElementById("reactionBtns"),
     sendSparkBtn: document.getElementById("sendSparkBtn"),
+    shakeSnowBtn: document.getElementById("shakeSnowBtn"),
     downloadPostcardBtn: document.getElementById("downloadPostcardBtn"),
-    sendAnotherBtn: document.getElementById("sendAnotherBtn")
+    sendAnotherBtn: document.getElementById("sendAnotherBtn"),
+    lightshowOverlay: document.getElementById("lightshowOverlay"),
+    goldenWinnerOverlay: document.getElementById("goldenWinnerOverlay"),
+    goldenWinnerCode: document.getElementById("goldenWinnerCode"),
+    closeGoldenWinnerBtn: document.getElementById("closeGoldenWinnerBtn")
   };
 
   function updateLiveWishStatus() {
+    if (els.stageReactionsBox) {
+      const activeWish = state.activeWishId
+        ? state.latestWishes.find((w) => w.id === state.activeWishId)
+        : null;
+      if (activeWish && state.currentStep === 4) {
+        els.stageActiveAuthor.textContent = activeWish.author;
+        els.stageReactionsBox.classList.remove("is-hidden");
+      } else {
+        els.stageReactionsBox.classList.add("is-hidden");
+      }
+    }
+
     if (!state.lastWishId || state.currentStep !== 4) return;
     const myWish = state.latestWishes.find((w) => w.id === state.lastWishId);
     const pill = els.liveStatusPill;
@@ -545,6 +574,43 @@
       state.symbol = btn.dataset.symbol || "✦";
     });
 
+    // Selfie opcional dentro de la esfera (comprimida a 140x140 JPEG)
+    function clearSelfie() {
+      state.avatar = null;
+      els.selfieInput.value = "";
+      els.selfieThumb.classList.add("is-hidden");
+      els.clearSelfieBtn.classList.add("is-hidden");
+      els.selfieStatusText.textContent = "Selfie en la esfera (opcional)";
+    }
+
+    els.addSelfieBtn.addEventListener("click", () => els.selfieInput.click());
+    els.clearSelfieBtn.addEventListener("click", clearSelfie);
+    els.selfieInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = 140;
+          c.height = 140;
+          const g = c.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          g.drawImage(img, sx, sy, minSide, minSide, 0, 0, 140, 140);
+          state.avatar = c.toDataURL("image/jpeg", 0.72);
+          els.selfieThumb.src = state.avatar;
+          els.selfieThumb.classList.remove("is-hidden");
+          els.clearSelfieBtn.classList.remove("is-hidden");
+          els.selfieStatusText.textContent = "¡Selfie lista!";
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
     // Preparar Deseo -> Paso 3
     els.prepareWishBtn.addEventListener("click", () => {
       MobileSound.unlock();
@@ -559,13 +625,18 @@
       }
       state.message = msg;
       els.ornamentSymbol.textContent = state.symbol;
+      if (state.avatar) {
+        els.ornamentAvatar.src = state.avatar;
+        els.ornamentAvatar.classList.remove("is-hidden");
+      } else {
+        els.ornamentAvatar.classList.add("is-hidden");
+      }
       els.spherePreviewText.textContent = `"${msg}"`;
       els.ornamentSphere.className = `ornament-sphere theme-${state.color}`;
       els.ornamentSphere.style.boxShadow = "";
       gsap.set(els.ornamentSphere, { y: 0, scale: 1, opacity: 1 });
       state.isLaunching = false;
       goToStep(3);
-      // Micro-guía visual de swipe-up al entrar al Paso 3
       setTimeout(() => {
         if (state.currentStep === 3 && !state.isLaunching) {
           gsap.fromTo(
@@ -577,10 +648,142 @@
       }, 380);
     });
 
-    els.backToEditBtn.addEventListener("click", () => goToStep(2));
+    // Soplar para lanzar (Web Audio AnalyserNode)
+    let blowStream = null;
+    let blowRaf = null;
+    function stopBlowDetector() {
+      if (blowRaf) cancelAnimationFrame(blowRaf);
+      blowRaf = null;
+      if (blowStream) {
+        blowStream.getTracks().forEach((t) => t.stop());
+        blowStream = null;
+      }
+      els.blowToLaunchBtn.classList.remove("is-listening");
+      els.blowToLaunchBtn.textContent = "🌬 Soplar para lanzar";
+    }
+
+    els.backToEditBtn.addEventListener("click", () => {
+      stopBlowDetector();
+      goToStep(2);
+    });
 
     // Mecánica de Lanzamiento Swipe-Up (Touch + Mouse vía Pointer Events)
-    setupSwipeLaunch();
+    const triggerSwipeLaunch = setupSwipeLaunch();
+
+    els.blowToLaunchBtn.addEventListener("click", async () => {
+      if (blowStream) {
+        stopBlowDetector();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        window.NDModal.alert("Tu navegador no soporta micrófono para soplar. Desliza la esfera hacia arriba.", {
+          title: "No disponible",
+          icon: "🌬"
+        });
+        return;
+      }
+      try {
+        blowStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioCtx();
+        const source = audioCtx.createMediaStreamSource(blowStream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const data = new Uint8Array(analyser.fftSize);
+
+        els.blowToLaunchBtn.classList.add("is-listening");
+        els.blowToLaunchBtn.textContent = "🌬 ¡Sopla ahora al micrófono!";
+
+        function checkBlow() {
+          if (!blowStream || state.currentStep !== 3 || state.isLaunching) {
+            stopBlowDetector();
+            return;
+          }
+          analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) {
+            const v = (data[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / data.length);
+          if (rms > 0.22) {
+            stopBlowDetector();
+            triggerSwipeLaunch();
+            return;
+          }
+          blowRaf = requestAnimationFrame(checkBlow);
+        }
+        blowRaf = requestAnimationFrame(checkBlow);
+      } catch {
+        stopBlowDetector();
+        window.NDModal.alert("Permite el micrófono o desliza la esfera hacia arriba para lanzarla.", {
+          title: "Micrófono",
+          icon: "🌬"
+        });
+      }
+    });
+
+    // Comandos globales en móvil: Lightshow (Gran Final) y Ganador Esfera Dorada
+    window.NocheDeseosDB.subscribeCommands((cmd) => {
+      if (cmd.type === "grandFinale") {
+        els.lightshowOverlay.classList.remove("is-hidden");
+        setTimeout(() => {
+          els.lightshowOverlay.classList.add("is-hidden");
+        }, 10000);
+      } else if (cmd.type === "goldenTicket" && cmd.wishId) {
+        if (state.myWishIds.includes(cmd.wishId)) {
+          if (typeof navigator.vibrate === "function") navigator.vibrate([120, 60, 120]);
+          els.goldenWinnerCode.textContent = cmd.code || "ND-2026";
+          els.goldenWinnerOverlay.classList.remove("is-hidden");
+        }
+      }
+    });
+
+    els.closeGoldenWinnerBtn.addEventListener("click", () => {
+      els.goldenWinnerOverlay.classList.add("is-hidden");
+    });
+
+    // Reacciones en vivo a deseos proyectados
+    els.reactionBtns.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".reaction-btn");
+      if (!btn || !state.activeWishId) return;
+      if (typeof navigator.vibrate === "function") navigator.vibrate(15);
+      await window.NocheDeseosDB.triggerReaction(btn.dataset.emoji || "♥", state.activeWishId);
+    });
+
+    // Agita para nevar (DeviceMotion + fallback de toque)
+    let shakeActive = false;
+    let lastShakeSent = 0;
+    async function enableShakeSnow() {
+      if (!shakeActive && typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        try {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm !== "granted") return;
+        } catch {
+          // Fallback al toque directo
+        }
+      }
+      if (!shakeActive) {
+        shakeActive = true;
+        els.shakeSnowBtn.textContent = "❄ ¡Agitando!";
+        window.addEventListener("devicemotion", (ev) => {
+          const acc = ev.accelerationIncludingGravity;
+          if (!acc) return;
+          const mag = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
+          if (mag > 26 && Date.now() - lastShakeSent > 1800) {
+            lastShakeSent = Date.now();
+            window.NocheDeseosDB.triggerSnowGust();
+          }
+        });
+      }
+      if (Date.now() - lastShakeSent > 1500) {
+        lastShakeSent = Date.now();
+        if (typeof navigator.vibrate === "function") navigator.vibrate(30);
+        await window.NocheDeseosDB.triggerSnowGust();
+      }
+    }
+    els.shakeSnowBtn.addEventListener("click", enableShakeSnow);
 
     // Descargar Postal para Stories / WhatsApp
     if (els.downloadPostcardBtn) {
@@ -690,9 +893,12 @@
               author: state.author,
               message: state.message,
               color: state.color,
-              symbol: state.symbol
+              symbol: state.symbol,
+              avatar: state.avatar
             });
             state.lastWishId = savedWish.id;
+            state.myWishIds.push(savedWish.id);
+            localStorage.setItem("nd_my_wish_ids", JSON.stringify(state.myWishIds));
 
             if (savedWish.status === "pending") {
               els.confirmationMsg.textContent =
@@ -709,7 +915,8 @@
                 author: state.author,
                 message: state.message,
                 color: state.color,
-                symbol: state.symbol
+                symbol: state.symbol,
+                avatar: state.avatar
               });
               localStorage.setItem("nd_offline_wish_queue", JSON.stringify(queue));
               els.liveStatusPill.textContent = "Sin señal · Se enviará al reconectar";
@@ -766,6 +973,8 @@
         launchWish();
       }
     });
+
+    return launchWish;
   }
 
   document.addEventListener("DOMContentLoaded", init);

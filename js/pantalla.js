@@ -183,6 +183,8 @@
     thermoNextText: document.getElementById("thermoNextText"),
     thermoPercent: document.getElementById("thermoPercent"),
     spotlightCard: document.getElementById("spotlightCard"),
+    spotlightAvatar: document.getElementById("spotlightAvatar"),
+    floatingReactionsLayer: document.getElementById("floatingReactionsLayer"),
     spotlightOrbDot: document.getElementById("spotlightOrbDot"),
     spotlightBadgeText: document.getElementById("spotlightBadgeText"),
     spotlightMessage: document.getElementById("spotlightMessage"),
@@ -208,6 +210,8 @@
   let skyFlashAlpha = 0;
   let treePulseBoost = 0;
   let finaleSpinBoost = 0;
+  let snowGustBoost = 0;
+  let lastProjectedOrbs = [];
 
   // --------------------------------------------------------------------------
   // 3. Motor Visual Canvas 60FPS
@@ -495,6 +499,7 @@
     treeRotation += 0.0038 + finaleSpinBoost;
     skyFlashAlpha *= 0.93;
     treePulseBoost *= 0.94;
+    snowGustBoost *= 0.985;
     if (finaleSpinBoost > 0) finaleSpinBoost *= 0.996;
 
     // Fondo degradado nocturno
@@ -565,10 +570,11 @@
 
     // Nieve (capas 0 y 1 detrás del árbol; destellos dorados al superar 10 deseos)
     const hasGoldenSnow = approvedWishes.length >= 10;
+    const snowSpeedMult = 1 + snowGustBoost * 3.8;
     for (let idx = 0; idx < snowFlakes.length; idx++) {
       const f = snowFlakes[idx];
-      f.y += f.vy;
-      f.x += f.vx + Math.sin(frameTick * 0.01 + f.layer) * 0.15;
+      f.y += f.vy * snowSpeedMult;
+      f.x += (f.vx + Math.sin(frameTick * 0.01 + f.layer) * 0.15) * (1 + snowGustBoost * 2.2);
       if (f.y > H + 8) {
         f.y = -8;
         f.x = Math.random() * W;
@@ -604,6 +610,7 @@
       const proj = projectTreePoint(pos.t, pos.angleOffset, treeRotation);
       return { wish, proj };
     });
+    lastProjectedOrbs = projectedOrbs;
 
     ctx.lineWidth = 0.8;
     for (let i = 0; i < projectedOrbs.length; i++) {
@@ -803,6 +810,12 @@
     const card = els.spotlightCard;
     card.classList.remove("is-finale-mode");
     card.classList.toggle("is-idle-mode", isIdle);
+    if (wish.avatar) {
+      els.spotlightAvatar.src = wish.avatar;
+      els.spotlightAvatar.classList.remove("is-hidden");
+    } else {
+      els.spotlightAvatar.classList.add("is-hidden");
+    }
     els.spotlightOrbDot.className = `spotlight-orb-dot color-${wish.color || "gold"}`;
     const symbolPrefix = wish.symbol ? `${wish.symbol} ` : "";
     els.spotlightBadgeText.textContent = `${symbolPrefix}${badgeLabel}`;
@@ -977,11 +990,72 @@
       processNextInQueue();
     });
 
+    function spawnFloatingReaction(emoji) {
+      if (!els.floatingReactionsLayer) return;
+      const el = document.createElement("span");
+      el.className = "floating-reaction";
+      el.textContent = emoji;
+      const leftPct = 25 + Math.random() * 50;
+      el.style.left = `${leftPct}%`;
+      els.floatingReactionsLayer.appendChild(el);
+      gsap.fromTo(
+        el,
+        { y: 0, scale: 0.6, opacity: 0 },
+        {
+          y: -(220 + Math.random() * 140),
+          x: (Math.random() - 0.5) * 90,
+          scale: 1.25,
+          opacity: 1,
+          duration: 1.8,
+          ease: "power2.out",
+          onComplete: () => {
+            gsap.to(el, { opacity: 0, duration: 0.4, onComplete: () => el.remove() });
+          }
+        }
+      );
+    }
+
+    function triggerGoldenTicketSequence(wish, code) {
+      launchFireworksSequence(8, `🎟 ¡ESFERA DORADA GANADORA · ${code || "ND-2026"}! ✦`);
+      sound.playChime();
+      showSpotlightCard(wish, {
+        isIdle: false,
+        badgeLabel: `🎟 Ganador Esfera Dorada · ${code || ""}`
+      });
+    }
+
+    // Modo Explorar Árbol: clic/hover sobre cualquier esfera en pantalla
+    els.canvas.addEventListener("mousemove", (e) => {
+      const rect = els.canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const hovered = lastProjectedOrbs.some(({ proj }) => Math.hypot(proj.x - mx, proj.y - my) < 16);
+      els.canvas.style.cursor = hovered ? "pointer" : "default";
+    });
+
+    els.canvas.addEventListener("click", (e) => {
+      const rect = els.canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const hit = lastProjectedOrbs.find(({ proj }) => Math.hypot(proj.x - mx, proj.y - my) < 18);
+      if (hit) {
+        sound.playChime();
+        showSpotlightCard(hit.wish, { isIdle: false, badgeLabel: "Deseo del Árbol" });
+      }
+    });
+
     window.NocheDeseosDB.subscribeCommands((cmd) => {
       if (cmd.type === "fireworks") {
         launchFireworksSequence(9, "✦ ¡Fuegos Artificiales en Escenario! ✦");
       } else if (cmd.type === "spark") {
         spawnApplauseSparks(cmd.color || "gold");
+      } else if (cmd.type === "reaction") {
+        spawnFloatingReaction(cmd.emoji || "♥");
+      } else if (cmd.type === "snowGust") {
+        snowGustBoost = 1;
+      } else if (cmd.type === "goldenTicket" && cmd.wishId) {
+        const winnerWish = approvedWishes.find((w) => w.id === cmd.wishId);
+        if (winnerWish) triggerGoldenTicketSequence(winnerWish, cmd.code);
       } else if (cmd.type === "grandFinale") {
         triggerGrandFinaleSequence(cmd.message);
       } else if (cmd.type === "highlight" && cmd.wishId) {

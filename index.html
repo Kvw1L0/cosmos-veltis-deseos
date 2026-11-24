@@ -118,36 +118,54 @@
           </div>
         </div>
 
+        <div class="selfie-row">
+          <div class="selfie-preview-wrap">
+            <img id="selfieThumb" class="selfie-thumb is-hidden" alt="Tu selfie" />
+            <span id="selfieStatusText">Selfie en la esfera (opcional)</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input id="selfieInput" type="file" accept="image/*" capture="user" hidden />
+            <button id="addSelfieBtn" type="button" class="chip-btn">📷 Selfie</button>
+            <button id="clearSelfieBtn" type="button" class="chip-btn is-hidden">✕</button>
+          </div>
+        </div>
+
         <button id="prepareWishBtn" class="btn btn-gold" type="button">
           Preparar Deseo ✦
         </button>
       </article>
 
-      <!-- PASO 3: Mecánica de Lanzamiento (Swipe Up) -->
+      <!-- PASO 3: Mecánica de Lanzamiento (Swipe Up o Soplar) -->
       <article id="step3" class="step-card glass-panel launch-stage is-hidden">
         <div class="swipe-cue">
           <div class="swipe-arrows" aria-hidden="true">
             <span>▲</span>
             <span>▲</span>
           </div>
-          <span>Desliza la esfera hacia arriba para lanzarla</span>
+          <span>Desliza hacia arriba o sopla para lanzar</span>
         </div>
 
         <div id="launchTrack" class="launch-track">
           <div class="launch-aura" aria-hidden="true"></div>
           <div id="ornamentSphere" class="ornament-sphere theme-gold" role="button" tabindex="0" aria-label="Desliza hacia arriba para lanzar tu deseo">
             <div class="ornament-cap" aria-hidden="true"></div>
+            <img id="ornamentAvatar" class="ornament-avatar is-hidden" alt="" />
             <span id="ornamentSymbol" class="ornament-symbol">✦</span>
             <p id="spherePreviewText" class="ornament-preview-text"></p>
           </div>
         </div>
 
-        <button id="backToEditBtn" class="btn btn-ghost" type="button">
-          ← Editar deseo
-        </button>
+        <div class="step3-actions">
+          <button id="backToEditBtn" class="btn btn-ghost" type="button">
+            ← Editar
+          </button>
+          <button id="blowToLaunchBtn" class="btn btn-emerald blow-btn" type="button">
+            🌬 Soplar para lanzar
+          </button>
+        </div>
       </article>
 
-      <!-- PASO 4: Confirmación Mágica -->
+      <!-- PASO 4: Confirmación Mágica + Interacción en Vivo -->
       <article id="step4" class="step-card glass-panel is-hidden" style="text-align: center;">
         <div class="success-icon">✦</div>
         <h2 class="step-heading">¡Deseo lanzado al cielo!</h2>
@@ -155,10 +173,26 @@
         <p id="confirmationMsg" class="step-subtitle">
           Tu esfera de luz ya va camino al árbol gigante. ¡Mira la pantalla!
         </p>
+
+        <!-- Reacciones en vivo al deseo actualmente proyectado -->
+        <div id="stageReactionsBox" class="stage-reactions-box is-hidden">
+          <span class="stage-reactions-label">En pantalla ahora: <strong id="stageActiveAuthor"></strong></span>
+          <div class="reaction-btns" id="reactionBtns">
+            <button type="button" class="reaction-btn" data-emoji="♥" aria-label="Reaccionar con corazón">♥</button>
+            <button type="button" class="reaction-btn" data-emoji="👏" aria-label="Reaccionar con aplauso">👏</button>
+            <button type="button" class="reaction-btn" data-emoji="✦" aria-label="Reaccionar con estrella">✦</button>
+          </div>
+        </div>
+
         <div class="step4-actions">
-          <button id="sendSparkBtn" class="btn btn-emerald" type="button">
-            ✨ Enviar chispa de aplauso al árbol
-          </button>
+          <div class="step4-row">
+            <button id="sendSparkBtn" class="btn btn-emerald" type="button">
+              ✨ Chispa
+            </button>
+            <button id="shakeSnowBtn" class="btn btn-ghost" type="button">
+              ❄ Agita Nieve
+            </button>
+          </div>
           <button id="downloadPostcardBtn" class="btn btn-ghost" type="button">
             📸 Descargar mi Postal (Stories)
           </button>
@@ -173,6 +207,23 @@
       Experiencia interactiva en tiempo real · Noche de Deseos
     </footer>
   </main>
+
+  <!-- Lightshow Sincronizado (Gran Final) -->
+  <div id="lightshowOverlay" class="lightshow-overlay is-hidden" role="status">
+    <h2>✦ ¡GRAN FINAL! ✦</h2>
+    <p>Levanta tu teléfono hacia el escenario</p>
+  </div>
+
+  <!-- Ganador Esfera Dorada (Golden Ticket) -->
+  <div id="goldenWinnerOverlay" class="golden-winner-overlay is-hidden" role="dialog" aria-modal="true">
+    <div class="golden-winner-card">
+      <div style="font-size:2.6rem;">🎟</div>
+      <h2 class="step-heading" style="color:var(--gold);">¡Ganaste la Esfera Dorada!</h2>
+      <p class="step-subtitle">Tu deseo fue elegido en el sorteo en vivo. Muestra este código en el escenario:</p>
+      <div id="goldenWinnerCode" class="golden-code">ND-0000</div>
+      <button id="closeGoldenWinnerBtn" type="button" class="btn btn-gold">¡Genial! ✦</button>
+    </div>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="js/firebase-config.js"></script>
