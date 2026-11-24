@@ -231,6 +231,7 @@
   let finaleSpinBoost = 0;
   let snowGustBoost = 0;
   let warpBoost = 0;
+  let finaleImplode = 0;
   let lastProjectedOrbs = [];
 
   // --------------------------------------------------------------------------
@@ -248,6 +249,8 @@
   const fireworks = [];
   const comets = [];
   const risingSparks = [];
+  const shootingStars = [];
+  const colorResonances = [];
   const ornamentPositions = new Map();
 
   function resizeCanvas() {
@@ -324,7 +327,7 @@
 
   function projectConstellationPoint(theta, phi, radiusFactor, rotation) {
     const { centerX, centerY, maxRadius } = getTreeGeometry();
-    const r = maxRadius * radiusFactor * (1 + treePulseBoost * 0.05 + warpBoost * 0.08);
+    const r = maxRadius * radiusFactor * (1 + treePulseBoost * 0.05 + warpBoost * 0.08) * (1 - finaleImplode);
     const angle = theta + rotation;
     // Órbita elíptica inclinada estilo KV Hilos de Oro
     const x = centerX + Math.cos(angle) * r;
@@ -468,8 +471,27 @@
   }
 
   function triggerGrandFinaleSequence(customMessage) {
-    finaleSpinBoost = 0.025;
-    launchFireworksSequence(22, "✦ ¡GRAN FINAL · FELIZ NAVIDAD! ✦");
+    finaleSpinBoost = 0.045;
+    // Fase 1: Implosión gravitacional hacia el Sol de plasma (1.4s) -> Fase 2: Supernova
+    const implodeState = { val: 0 };
+    gsap.to(implodeState, {
+      val: 0.85,
+      duration: 1.4,
+      ease: "power2.in",
+      onUpdate: () => {
+        finaleImplode = implodeState.val;
+        treePulseBoost = implodeState.val * 0.9;
+      },
+      onComplete: () => {
+        finaleImplode = 0;
+        treePulseBoost = 1.6;
+        skyFlashAlpha = 0.45;
+        warpBoost = 1.4;
+        const { centerX, centerY } = getTreeGeometry();
+        spawnBurst(centerX, centerY, "255, 217, 125", 120);
+        launchFireworksSequence(24, "✦ ¡GRAN FINAL · HILOS DE ORO! ✦");
+      }
+    });
 
     const card = els.spotlightCard;
     clearTimeout(spotlightTimer);
@@ -697,12 +719,47 @@
       ctx.fill();
     }
 
+    // Estrellas fugaces ambientales automáticas
+    if (frameTick % 420 === 120 && shootingStars.length < 2) {
+      const fromLeft = Math.random() < 0.5;
+      shootingStars.push({
+        x: fromLeft ? W * (0.05 + Math.random() * 0.35) : W * (0.6 + Math.random() * 0.35),
+        y: H * (0.04 + Math.random() * 0.25),
+        vx: (fromLeft ? 1 : -1) * (10 + Math.random() * 6),
+        vy: 3.5 + Math.random() * 3,
+        life: 1,
+        decay: 0.022
+      });
+    }
+    for (let i = shootingStars.length - 1; i >= 0; i--) {
+      const st = shootingStars[i];
+      const prevX = st.x;
+      const prevY = st.y;
+      st.x += st.vx;
+      st.y += st.vy;
+      st.life -= st.decay;
+      if (st.life <= 0) {
+        shootingStars.splice(i, 1);
+        continue;
+      }
+      const tailGrad = ctx.createLinearGradient(prevX - st.vx * 5, prevY - st.vy * 5, st.x, st.y);
+      tailGrad.addColorStop(0, "rgba(255, 240, 190, 0)");
+      tailGrad.addColorStop(1, `rgba(255, 248, 225, ${st.life * 0.9})`);
+      ctx.beginPath();
+      ctx.moveTo(prevX - st.vx * 5, prevY - st.vy * 5);
+      ctx.lineTo(st.x, st.y);
+      ctx.strokeStyle = tailGrad;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+    }
+
     // Órbitas elípticas doradas inclinadas (KV Hilos de Oro)
     const { centerY: cY, maxRadius: mR } = getTreeGeometry();
+    const orbitScale = 1 - finaleImplode;
     const orbitConfigs = [
-      { rx: mR * 1.05, ry: mR * 0.34, rot: -0.22 + Math.sin(frameTick * 0.004) * 0.04, alpha: 0.24 },
-      { rx: mR * 0.82, ry: mR * 0.26, rot: 0.28 - Math.sin(frameTick * 0.003) * 0.04, alpha: 0.18 },
-      { rx: mR * 0.56, ry: mR * 0.18, rot: -0.08, alpha: 0.14 }
+      { rx: mR * 1.05 * orbitScale, ry: mR * 0.34 * orbitScale, rot: -0.22 + Math.sin(frameTick * 0.004) * 0.04, alpha: 0.24 },
+      { rx: mR * 0.82 * orbitScale, ry: mR * 0.26 * orbitScale, rot: 0.28 - Math.sin(frameTick * 0.003) * 0.04, alpha: 0.18 },
+      { rx: mR * 0.56 * orbitScale, ry: mR * 0.18 * orbitScale, rot: -0.08, alpha: 0.14 }
     ];
     for (const orb of orbitConfigs) {
       ctx.save();
@@ -737,6 +794,12 @@
     });
     lastProjectedOrbs = projectedOrbs;
 
+    // Actualizar resonancias de color al nacer estrellas
+    for (let i = colorResonances.length - 1; i >= 0; i--) {
+      colorResonances[i].life -= 0.008;
+      if (colorResonances[i].life <= 0) colorResonances.splice(i, 1);
+    }
+
     // Hilos de Oro conectando estrellas cercanas y hacia el núcleo de origen
     ctx.lineWidth = 1.05;
     for (let i = 0; i < projectedOrbs.length; i++) {
@@ -756,11 +819,23 @@
         const b = projectedOrbs[j].proj;
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
         if (dist < 185) {
-          const lineAlpha = (1 - dist / 185) * (0.34 + treePulseBoost * 0.2);
+          let lineRgb = "245, 184, 46";
+          let lineAlpha = (1 - dist / 185) * (0.34 + treePulseBoost * 0.2);
+          if (colorResonances.length > 0) {
+            const midX = (a.x + b.x) * 0.5;
+            const midY = (a.y + b.y) * 0.5;
+            for (const res of colorResonances) {
+              if (Math.hypot(midX - res.x, midY - res.y) < 240) {
+                lineRgb = res.rgb;
+                lineAlpha = Math.max(lineAlpha, res.life * 0.72);
+                break;
+              }
+            }
+          }
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = `rgba(245, 184, 46, ${lineAlpha})`;
+          ctx.strokeStyle = `rgba(${lineRgb}, ${lineAlpha})`;
           ctx.stroke();
         }
       }
@@ -926,6 +1001,7 @@
 
       if (t >= 1) {
         spawnBurst(target.x, target.y, c.rgb, 56);
+        colorResonances.push({ x: target.x, y: target.y, rgb: c.rgb, life: 1 });
         comets.splice(i, 1);
         if (typeof c.onImpact === "function") c.onImpact();
       }

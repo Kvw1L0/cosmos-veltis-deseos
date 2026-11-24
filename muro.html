@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hilos de Oro · Muro de Deseos 2027</title>
+  <link rel="stylesheet" href="css/shared.css" />
+  <link rel="stylesheet" href="css/pantalla.css" />
+  <style>
+    .muro-body .wish-spotlight-container {
+      align-items: center;
+      padding: 40px;
+    }
+    .muro-body .wish-spotlight-card {
+      max-width: 880px;
+    }
+  </style>
+</head>
+<body class="pantalla-body muro-body">
+  <canvas id="stageCanvas"></canvas>
+
+  <div id="milestoneBanner" class="milestone-banner" aria-live="polite"></div>
+
+  <!-- Postal Central en Primer Plano (Pantallas de Salón / Cena) -->
+  <div class="wish-spotlight-container" aria-live="polite">
+    <div id="floatingReactionsLayer" class="floating-reactions-layer" aria-hidden="true"></div>
+    <article id="spotlightCard" class="wish-spotlight-card">
+      <div class="postcard-inner-frame" aria-hidden="true"></div>
+      <span class="postcard-corner tl" aria-hidden="true"></span>
+      <span class="postcard-corner tr" aria-hidden="true"></span>
+      <span class="postcard-corner bl" aria-hidden="true"></span>
+      <span class="postcard-corner br" aria-hidden="true"></span>
+
+      <img id="spotlightAvatar" class="spotlight-avatar is-hidden" alt="" />
+      <div class="spotlight-tag">
+        <span id="spotlightOrbDot" class="spotlight-orb-dot color-gold"></span>
+        <span id="spotlightBadgeText">Deseo 2027</span>
+      </div>
+      <blockquote id="spotlightMessage" class="spotlight-message"></blockquote>
+      <div class="postcard-divider" aria-hidden="true">
+        <span></span>
+        <i>✦ HILOS DE ORO ✦</i>
+        <span></span>
+      </div>
+      <p id="spotlightAuthor" class="spotlight-author"></p>
+    </article>
+  </div>
+
+  <!-- HUD de Salón -->
+  <div class="stage-hud">
+    <header class="hud-top">
+      <div class="hud-brand">
+        <div class="hud-brand-lockup">
+          <svg class="veltis-mark" width="38" height="34" viewBox="0 0 64 56" fill="none" aria-hidden="true">
+            <path d="M4 4H60L32 52L4 4Z" stroke="#F5B82E" stroke-width="3.5"/>
+            <path d="M21 15L32 35L43 15" stroke="#F5B82E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <h1 class="hud-title">H I L O S &nbsp; <span>D E &nbsp; O R O</span></h1>
+            <p class="hud-subtitle">VOLVER AL ORIGEN · DESEOS 2027</p>
+          </div>
+        </div>
+        <div class="hud-controls">
+          <div id="connectionBadge" class="mode-badge">
+            <span class="dot"></span>
+            <span id="connectionLabel">Conectando...</span>
+          </div>
+          <button id="audioToggleBtn" class="audio-btn" type="button">
+            <span id="audioIcon">🔇</span>
+            <span id="audioLabel">Activar Audio</span>
+          </button>
+        </div>
+      </div>
+
+      <aside class="thermometer-card glass-panel">
+        <div class="thermo-header">
+          <span class="thermo-label">Trama de Estrellas</span>
+          <span id="wishTotalCount" class="thermo-count">0</span>
+        </div>
+        <div class="thermo-bar-bg">
+          <div id="thermoBarFill" class="thermo-bar-fill"></div>
+        </div>
+        <div id="colorBreakdownBar" class="thermo-breakdown" title="Balance de propósitos 2027"></div>
+        <div class="thermo-milestone">
+          <span id="thermoNextText">Próximos fuegos: 10 estrellas</span>
+          <span id="thermoPercent">0%</span>
+        </div>
+      </aside>
+    </header>
+
+    <footer class="hud-bottom">
+      <div class="qr-card glass-panel">
+        <div id="qrCodeBox" class="qr-box"></div>
+        <div class="qr-copy">
+          <strong>Un mensaje para 2027</strong>
+          <span>Escanea y suma tu estrella · Lo que haces importa</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/pantalla.js"></script>
+</body>
+</html>

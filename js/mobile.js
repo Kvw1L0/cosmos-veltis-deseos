@@ -20,6 +20,17 @@
   // 1. Fondo de nieve + Chispas reactivas al dedo (Canvas)
   // --------------------------------------------------------------------------
   const mobileSparks = [];
+  const solarWaves = [];
+
+  function spawnSolarShockwave() {
+    solarWaves.push({
+      x: window.innerWidth * 0.5,
+      y: window.innerHeight * 0.5,
+      r: 20,
+      maxR: Math.max(window.innerWidth, window.innerHeight) * 0.85,
+      alpha: 0.95
+    });
+  }
 
   function spawnMobileSparks(x, y, colorKey = "gold", count = 4) {
     const rgb = COLOR_RGB[colorKey] || COLOR_RGB.gold;
@@ -90,6 +101,21 @@
         ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(${sp.rgb}, ${sp.life})`;
         ctx.fill();
+      }
+
+      for (let i = solarWaves.length - 1; i >= 0; i--) {
+        const w = solarWaves[i];
+        w.r += 16;
+        w.alpha *= 0.93;
+        if (w.r >= w.maxR || w.alpha < 0.03) {
+          solarWaves.splice(i, 1);
+          continue;
+        }
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(245, 184, 46, ${w.alpha})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
       }
 
       requestAnimationFrame(render);
@@ -776,6 +802,7 @@
           const mag = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
           if (mag > 26 && Date.now() - lastShakeSent > 1800) {
             lastShakeSent = Date.now();
+            spawnSolarShockwave();
             window.NocheDeseosDB.triggerSnowGust();
           }
         });
@@ -783,6 +810,7 @@
       if (Date.now() - lastShakeSent > 1500) {
         lastShakeSent = Date.now();
         if (typeof navigator.vibrate === "function") navigator.vibrate(30);
+        spawnSolarShockwave();
         await window.NocheDeseosDB.triggerSnowGust();
       }
     }
