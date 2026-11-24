@@ -262,18 +262,25 @@
     }
 
     treeParticles.length = 0;
-    const TOTAL_TREE_POINTS = 460;
+    const TOTAL_TREE_POINTS = 560;
+    const PINE_GREENS = [
+      "22, 118, 64",   // Pino profundo
+      "34, 156, 84",   // Abeto vibrante
+      "54, 188, 108",  // Verde navideño luminoso
+      "18, 94, 52"     // Sombra de pino
+    ];
     for (let i = 0; i < TOTAL_TREE_POINTS; i++) {
       const t = i / TOTAL_TREE_POINTS;
-      const spiralTurns = 7.5;
-      const angle = t * Math.PI * 2 * spiralTurns + (Math.random() - 0.5) * 0.35;
-      const isGold = i % 3 === 0 || Math.random() < 0.38;
+      const spiralTurns = 8.5;
+      const angle = t * Math.PI * 2 * spiralTurns + (Math.random() - 0.5) * 0.45;
+      const isSubtleGold = i % 11 === 0; // ~9% destellos dorados sutiles entre el pino
+      const pineRgb = PINE_GREENS[i % PINE_GREENS.length];
       treeParticles.push({
         t,
         angle,
-        jitterR: (Math.random() - 0.5) * 14,
-        size: 1.3 + (1 - t * 0.5) * 2.1,
-        color: isGold ? COLOR_MAP.gold.rgb : COLOR_MAP.emerald.rgb,
+        jitterR: (Math.random() - 0.5) * 18,
+        size: 1.5 + (1 - t * 0.45) * 2.2,
+        color: isSubtleGold ? COLOR_MAP.gold.rgb : pineRgb,
         twinkleOffset: Math.random() * Math.PI * 2
       });
     }
@@ -569,11 +576,11 @@
       }
     }
 
-    // Esferas permanentes de deseos aprobados
+    // Esferas permanentes de deseos aprobados (+25% más grandes)
     for (const { wish, proj } of projectedOrbs) {
       const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
       const isHighlighted = activeSpotlight && activeSpotlight.wish.id === wish.id;
-      const baseR = isHighlighted ? 11.5 + Math.sin(frameTick * 0.14) * 2.5 : 6.4;
+      const baseR = isHighlighted ? 14.4 + Math.sin(frameTick * 0.14) * 3.1 : 8.0;
       const depthAlpha = proj.depth < -0.25 ? 0.55 : 0.95;
 
       // Haz de luz hacia la tarjeta si está destacada
