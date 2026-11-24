@@ -288,29 +288,24 @@
       });
     }
 
-    // Estrellas guía y polvo cósmico de la Constelación Hilos de Oro
+    // Estrellas guía doradas alrededor del Sol (sin partículas multicolores)
     treeParticles.length = 0;
-    const TOTAL_GUIDE_STARS = 320;
-    const COSMIC_SPARKS = [
+    const TOTAL_GUIDE_STARS = 280;
+    const GOLDEN_SPARKS = [
       "255, 244, 204", // Destello champagne
-      "255, 209, 102", // Amarillo / Oro
+      "255, 217, 125", // Oro cálido
       "245, 184, 46",  // Hilo de oro
-      "168, 85, 247",  // Morado cósmico
-      "230, 57, 70",   // Rojo estelar
-      "34, 197, 94",   // Verde neón
-      "0, 212, 255"    // Calipso estelar
+      "214, 138, 22"   // Ámbar profundo
     ];
     for (let i = 0; i < TOTAL_GUIDE_STARS; i++) {
       const goldenAngle = 2.399963229728653;
       const ringProgress = i / TOTAL_GUIDE_STARS;
-      // 70% dorado/champagne, 30% destellos en los 5 colores de la constelación
-      const colorIdx = i % 10 < 7 ? i % 3 : 3 + (i % 4);
       treeParticles.push({
         theta: i * goldenAngle,
         phi: (Math.random() - 0.5) * 1.15,
-        radiusFactor: 0.22 + Math.pow(ringProgress, 0.72) * 0.85,
-        size: 1.0 + Math.random() * 1.9,
-        color: COSMIC_SPARKS[colorIdx],
+        radiusFactor: 0.25 + Math.pow(ringProgress, 0.72) * 0.82,
+        size: 1.0 + Math.random() * 1.8,
+        color: GOLDEN_SPARKS[i % GOLDEN_SPARKS.length],
         twinkleOffset: Math.random() * Math.PI * 2
       });
     }
@@ -419,6 +414,7 @@
 
   function showMilestoneBanner(text, durationMs = 4500) {
     const banner = els.milestoneBanner;
+    if (!banner) return;
     banner.textContent = text;
     gsap.killTweensOf(banner);
     gsap.fromTo(
@@ -477,6 +473,15 @@
     const card = els.spotlightCard;
     clearTimeout(spotlightTimer);
     activeSpotlight = { wish: { id: "__finale__" }, isIdle: false };
+
+    if (!card) {
+      spotlightTimer = setTimeout(() => {
+        finaleSpinBoost = 0;
+        activeSpotlight = null;
+        lastActivityTime = Date.now();
+      }, 10000);
+      return;
+    }
 
     card.classList.remove("is-idle-mode");
     card.classList.add("is-finale-mode");
@@ -799,55 +804,81 @@
       ctx.fill();
     }
 
-    // Sol Central ("Estrella de Origen" — corona solar + plasma + rayos rotatorios)
+    // Sol Central de Plasma ("Estrella de Origen")
     const wishScale = 1 + Math.min(0.65, approvedWishes.length * 0.015);
-    const starPulse = (1 + Math.sin(frameTick * 0.045) * 0.08 + treePulseBoost * 0.18) * wishScale;
-    const sunRadius = 30 * starPulse;
+    const starPulse = (1 + Math.sin(frameTick * 0.04) * 0.06 + treePulseBoost * 0.18) * wishScale;
+    const sunRadius = 32 * starPulse;
 
-    // Corona solar exterior cálida
-    const outerCorona = ctx.createRadialGradient(centerX, cY, sunRadius * 0.3, centerX, cY, sunRadius * 4.2);
-    outerCorona.addColorStop(0, "rgba(255, 250, 224, 0.98)");
-    outerCorona.addColorStop(0.22, "rgba(255, 209, 102, 0.78)");
-    outerCorona.addColorStop(0.45, "rgba(245, 130, 32, 0.34)");
-    outerCorona.addColorStop(0.75, "rgba(234, 88, 12, 0.1)");
-    outerCorona.addColorStop(1, "rgba(234, 88, 12, 0)");
+    // Corona atmosférica de plasma
+    const outerCorona = ctx.createRadialGradient(centerX, cY, sunRadius * 0.4, centerX, cY, sunRadius * 4.5);
+    outerCorona.addColorStop(0, "rgba(255, 245, 200, 0.96)");
+    outerCorona.addColorStop(0.2, "rgba(255, 196, 64, 0.72)");
+    outerCorona.addColorStop(0.45, "rgba(245, 108, 22, 0.36)");
+    outerCorona.addColorStop(0.75, "rgba(194, 65, 12, 0.12)");
+    outerCorona.addColorStop(1, "rgba(194, 65, 12, 0)");
     ctx.fillStyle = outerCorona;
     ctx.beginPath();
-    ctx.arc(centerX, cY, sunRadius * 4.2, 0, Math.PI * 2);
+    ctx.arc(centerX, cY, sunRadius * 4.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rayos solares rotatorios sutiles
+    // Prominencias y arcos de plasma alrededor del limbo solar
     ctx.save();
     ctx.translate(centerX, cY);
-    ctx.rotate(frameTick * 0.004);
-    const RAYS = 16;
-    for (let r = 0; r < RAYS; r++) {
-      const a = (r / RAYS) * Math.PI * 2;
-      const rayLen = sunRadius * (r % 2 === 0 ? 2.55 : 1.85);
-      const rayGrad = ctx.createLinearGradient(0, 0, Math.cos(a) * rayLen, Math.sin(a) * rayLen);
-      rayGrad.addColorStop(0, "rgba(255, 240, 180, 0.55)");
-      rayGrad.addColorStop(1, "rgba(245, 158, 11, 0)");
+    for (let p = 0; p < 6; p++) {
+      const baseAngle = (p / 6) * Math.PI * 2 + frameTick * (p % 2 === 0 ? 0.005 : -0.004);
+      const loopScale = 1 + Math.sin(frameTick * 0.06 + p * 1.4) * 0.25;
+      const a1 = baseAngle - 0.24;
+      const a2 = baseAngle + 0.24;
+      const peakR = sunRadius * (1.35 + 0.28 * loopScale);
       ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a - 0.08) * sunRadius * 0.9, Math.sin(a - 0.08) * sunRadius * 0.9);
-      ctx.lineTo(Math.cos(a) * rayLen, Math.sin(a) * rayLen);
-      ctx.lineTo(Math.cos(a + 0.08) * sunRadius * 0.9, Math.sin(a + 0.08) * sunRadius * 0.9);
-      ctx.closePath();
-      ctx.fillStyle = rayGrad;
-      ctx.fill();
+      ctx.moveTo(Math.cos(a1) * sunRadius * 0.92, Math.sin(a1) * sunRadius * 0.92);
+      ctx.quadraticCurveTo(
+        Math.cos(baseAngle) * peakR,
+        Math.sin(baseAngle) * peakR,
+        Math.cos(a2) * sunRadius * 0.92,
+        Math.sin(a2) * sunRadius * 0.92
+      );
+      ctx.strokeStyle = `rgba(255, 158, 44, ${0.42 + 0.2 * loopScale})`;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
     }
     ctx.restore();
 
-    // Disco solar incandescente
-    const sunDisk = ctx.createRadialGradient(centerX, cY, 2, centerX, cY, sunRadius);
-    sunDisk.addColorStop(0, "#FFFFFF");
-    sunDisk.addColorStop(0.45, "#FFF3B0");
-    sunDisk.addColorStop(0.82, "#F5B82E");
-    sunDisk.addColorStop(1, "#EA580C");
-    ctx.fillStyle = sunDisk;
+    // Disco solar con celdas de convección y plasma en ebullición
+    ctx.save();
     ctx.beginPath();
     ctx.arc(centerX, cY, sunRadius, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.clip();
+
+    const baseSun = ctx.createRadialGradient(centerX, cY, 2, centerX, cY, sunRadius);
+    baseSun.addColorStop(0, "#FFFBEB");
+    baseSun.addColorStop(0.48, "#FBBF24");
+    baseSun.addColorStop(0.82, "#EA580C");
+    baseSun.addColorStop(1, "#9A3412");
+    ctx.fillStyle = baseSun;
+    ctx.fillRect(centerX - sunRadius, cY - sunRadius, sunRadius * 2, sunRadius * 2);
+
+    // Celdas turbulentas de plasma
+    for (let c = 0; c < 14; c++) {
+      const ang = (c / 14) * Math.PI * 2 + frameTick * 0.012 * (c % 2 === 0 ? 1 : -1);
+      const dist = sunRadius * (0.2 + ((c * 0.37) % 0.65));
+      const px = centerX + Math.cos(ang + Math.sin(frameTick * 0.02 + c) * 0.4) * dist;
+      const py = cY + Math.sin(ang + Math.cos(frameTick * 0.02 + c) * 0.4) * dist;
+      const cellR = sunRadius * (0.24 + (c % 3) * 0.09);
+      const cellGrad = ctx.createRadialGradient(px, py, 1, px, py, cellR);
+      if (c % 3 === 0) {
+        cellGrad.addColorStop(0, "rgba(255, 255, 240, 0.72)");
+        cellGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
+      } else {
+        cellGrad.addColorStop(0, "rgba(234, 88, 12, 0.58)");
+        cellGrad.addColorStop(1, "rgba(154, 52, 18, 0)");
+      }
+      ctx.fillStyle = cellGrad;
+      ctx.beginPath();
+      ctx.arc(px, py, cellR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
 
     // Chispas ascendentes de aplauso móvil
     for (let i = risingSparks.length - 1; i >= 0; i--) {
@@ -974,6 +1005,27 @@
     });
 
     const card = els.spotlightCard;
+    if (ttsEnabled && !isIdle) {
+      sound.speakWish(wish);
+    }
+
+    clearTimeout(spotlightTimer);
+    const displayDuration = isIdle ? 8000 : getAdaptiveDurationMs();
+
+    if (!card) {
+      spotlightTimer = setTimeout(() => {
+        activeSpotlight = null;
+        window.NocheDeseosDB.setActiveStageState({
+          activeWishId: null,
+          activeWishAuthor: null,
+          queueLength: wishQueue.length
+        });
+        lastActivityTime = Date.now();
+        processNextInQueue();
+      }, displayDuration);
+      return;
+    }
+
     card.classList.remove("is-finale-mode");
     card.classList.toggle("is-idle-mode", isIdle);
     if (wish.avatar) {
@@ -1057,15 +1109,15 @@
   // 5. Termómetro de Espíritu Navideño & QR
   // --------------------------------------------------------------------------
   function updateThermometer(totalCount) {
-    els.wishTotalCount.textContent = totalCount;
     const threshold = Math.max(1, fireworksThreshold);
     const remainder = totalCount % threshold;
     const progress = totalCount > 0 && remainder === 0 ? 100 : Math.round((remainder / threshold) * 100);
     const nextGoal = Math.floor(totalCount / threshold) * threshold + threshold;
 
-    els.thermoBarFill.style.width = `${progress}%`;
-    els.thermoPercent.textContent = `${progress}%`;
-    els.thermoNextText.textContent = `Próximos fuegos: ${nextGoal} estrellas`;
+    if (els.wishTotalCount) els.wishTotalCount.textContent = totalCount;
+    if (els.thermoBarFill) els.thermoBarFill.style.width = `${progress}%`;
+    if (els.thermoPercent) els.thermoPercent.textContent = `${progress}%`;
+    if (els.thermoNextText) els.thermoNextText.textContent = `Próximos fuegos: ${nextGoal} estrellas`;
 
     if (els.colorBreakdownBar) {
       if (totalCount === 0) {
@@ -1096,7 +1148,7 @@
   }
 
   function initQRCode() {
-    if (typeof QRCode === "undefined") return;
+    if (typeof QRCode === "undefined" || !els.qrCodeBox) return;
     const mobileUrl = new URL("index.html", window.location.href).href;
     els.qrCodeBox.innerHTML = "";
     new QRCode(els.qrCodeBox, {
@@ -1133,20 +1185,24 @@
     window.addEventListener("touchstart", showHudTemporarily);
     showHudTemporarily();
 
-    els.audioToggleBtn.addEventListener("click", () => {
-      const enabled = sound.toggle();
-      els.audioToggleBtn.classList.toggle("is-active", enabled);
-      els.audioIcon.textContent = enabled ? "🔊" : "🔇";
-      els.audioLabel.textContent = enabled ? "Audio Activado" : "Activar Audio";
-      if (enabled) sound.playChime();
-    });
+    if (els.audioToggleBtn) {
+      els.audioToggleBtn.addEventListener("click", () => {
+        const enabled = sound.toggle();
+        els.audioToggleBtn.classList.toggle("is-active", enabled);
+        els.audioIcon.textContent = enabled ? "🔊" : "🔇";
+        els.audioLabel.textContent = enabled ? "Audio Activado" : "Activar Audio";
+        if (enabled) sound.playChime();
+      });
+    }
 
     const { isDemoMode } = await window.NocheDeseosDB.init();
-    if (isDemoMode) {
-      els.connectionLabel.textContent = "Modo Demo";
-    } else {
-      els.connectionBadge.classList.add("is-live");
-      els.connectionLabel.textContent = "En Vivo";
+    if (els.connectionBadge && els.connectionLabel) {
+      if (isDemoMode) {
+        els.connectionLabel.textContent = "Modo Demo";
+      } else {
+        els.connectionBadge.classList.add("is-live");
+        els.connectionLabel.textContent = "En Vivo";
+      }
     }
 
     window.NocheDeseosDB.subscribeSettings((settings) => {
@@ -1268,7 +1324,7 @@
         activeSpotlight = null;
         lastFireworksMilestone = 0;
         finaleSpinBoost = 0;
-        gsap.set(els.spotlightCard, { opacity: 0 });
+        if (els.spotlightCard) gsap.set(els.spotlightCard, { opacity: 0 });
         updateThermometer(0);
       }
     });
