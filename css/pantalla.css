@@ -177,6 +177,52 @@ body.is-hud-hidden .hud-controls {
   justify-content: space-between;
 }
 
+.thermo-breakdown {
+  display: flex;
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+  gap: 2px;
+}
+
+.thermo-breakdown span {
+  height: 100%;
+  transition: width 0.5s ease;
+}
+
+/* Modo Tótem Vertical (9:16 para cóctel / acceso) */
+@media (max-aspect-ratio: 1/1) {
+  .stage-hud {
+    padding: 24px 20px;
+  }
+  .hud-top {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .hud-brand-lockup {
+    justify-content: center;
+  }
+  .hud-controls {
+    justify-content: center;
+  }
+  .thermometer-card {
+    width: 100%;
+    max-width: 340px;
+  }
+  .hud-bottom {
+    justify-content: center;
+  }
+  .wish-spotlight-container {
+    padding: 0 20px 165px;
+  }
+  .wish-spotlight-card {
+    padding: 28px 24px 24px;
+  }
+}
+
 /* Featured Wish Card (Cinematic Foreground Overlay) */
 .wish-spotlight-container {
   position: fixed;

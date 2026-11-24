@@ -8,12 +8,12 @@
   "use strict";
 
   const COLOR_MAP = {
-    gold: { hex: "#FFD166", rgb: "255, 209, 102" },
-    purple: { hex: "#A855F7", rgb: "168, 85, 247" },
-    red: { hex: "#E63946", rgb: "230, 57, 70" },
-    green: { hex: "#22C55E", rgb: "34, 197, 94" },
-    cyan: { hex: "#00D4FF", rgb: "0, 212, 255" },
-    emerald: { hex: "#2EC4B6", rgb: "46, 196, 182" }
+    gold: { hex: "#FFD166", rgb: "255, 209, 102", meaning: "Propósito" },
+    purple: { hex: "#A855F7", rgb: "168, 85, 247", meaning: "Inspiración" },
+    red: { hex: "#E63946", rgb: "230, 57, 70", meaning: "Pasión" },
+    green: { hex: "#22C55E", rgb: "34, 197, 94", meaning: "Cuidado" },
+    cyan: { hex: "#00D4FF", rgb: "0, 212, 255", meaning: "Innovación" },
+    emerald: { hex: "#2EC4B6", rgb: "46, 196, 182", meaning: "Innovación" }
   };
 
   // --------------------------------------------------------------------------
@@ -59,21 +59,36 @@
       const now = this.ctx.currentTime;
       const master = this.ctx.createGain();
       master.gain.setValueAtTime(0.0001, now);
-      master.gain.exponentialRampToValueAtTime(0.035, now + 2.5);
+      master.gain.exponentialRampToValueAtTime(0.045, now + 3.0);
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(340, now);
+      filter.frequency.setValueAtTime(260, now);
+
+      // LFO sutil modulando el filtro para efecto espacial cinematográfico
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.setValueAtTime(0.09, now);
+      lfoGain.gain.setValueAtTime(110, now);
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      lfo.start(now);
+      this.ambientNodes.push(lfo);
 
       filter.connect(master);
       master.connect(this.ctx.destination);
 
-      // Acorde cálido navideño (Cmaj9: C3, G3, B3, D4)
-      const freqs = [130.81, 196.0, 246.94, 293.66];
-      freqs.forEach((f) => {
+      // Drone espacial profundo (D2, A2, E3, F#3 con leve desafinación orgánica)
+      const voices = [
+        { freq: 73.42, type: "sine" },
+        { freq: 110.0, type: "triangle" },
+        { freq: 164.81, type: "sine" },
+        { freq: 185.0, type: "sine" }
+      ];
+      voices.forEach(({ freq, type }) => {
         const osc = this.ctx.createOscillator();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(f, now);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
         osc.connect(filter);
         osc.start(now);
         this.ambientNodes.push(osc);
@@ -192,6 +207,7 @@
     spotlightBadgeText: document.getElementById("spotlightBadgeText"),
     spotlightMessage: document.getElementById("spotlightMessage"),
     spotlightAuthor: document.getElementById("spotlightAuthor"),
+    colorBreakdownBar: document.getElementById("colorBreakdownBar"),
     qrCodeBox: document.getElementById("qrCodeBox")
   };
 
@@ -214,6 +230,7 @@
   let treePulseBoost = 0;
   let finaleSpinBoost = 0;
   let snowGustBoost = 0;
+  let warpBoost = 0;
   let lastProjectedOrbs = [];
 
   // --------------------------------------------------------------------------
@@ -300,17 +317,18 @@
   }
 
   function getTreeGeometry() {
+    const isPortrait = H > W;
     const centerX = W * 0.5;
-    const centerY = H * 0.43;
+    const centerY = isPortrait ? H * 0.37 : H * 0.43;
     const topY = centerY;
     const bottomY = H * 0.84;
-    const maxRadius = Math.min(W * 0.38, H * 0.46);
+    const maxRadius = isPortrait ? Math.min(W * 0.42, H * 0.32) : Math.min(W * 0.38, H * 0.46);
     return { centerX, centerY, topY, bottomY, maxRadius };
   }
 
   function projectConstellationPoint(theta, phi, radiusFactor, rotation) {
     const { centerX, centerY, maxRadius } = getTreeGeometry();
-    const r = maxRadius * radiusFactor * (1 + treePulseBoost * 0.05);
+    const r = maxRadius * radiusFactor * (1 + treePulseBoost * 0.05 + warpBoost * 0.08);
     const angle = theta + rotation;
     // Órbita elíptica inclinada estilo KV Hilos de Oro
     const x = centerX + Math.cos(angle) * r;
@@ -489,6 +507,7 @@
   }
 
   function launchCometForWish(wish, onImpact) {
+    warpBoost = 1;
     const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
     const pos = getOrAssignOrnamentPos(wish.id);
     comets.push({
@@ -510,10 +529,11 @@
 
   function renderFrame() {
     frameTick += 1;
-    treeRotation += 0.0038 + finaleSpinBoost;
+    treeRotation += 0.0038 + finaleSpinBoost + warpBoost * 0.009;
     skyFlashAlpha *= 0.93;
     treePulseBoost *= 0.94;
     snowGustBoost *= 0.985;
+    warpBoost *= 0.955;
     if (finaleSpinBoost > 0) finaleSpinBoost *= 0.996;
 
     // Fondo KV Hilos de Oro (cielo obsidiana + horizonte ámbar dorado)
@@ -596,14 +616,28 @@
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
 
-    // Estrellas
+    // Estrellas (con efecto warp radial suave al llegar un mensaje)
     for (const s of stars) {
       s.phase += s.speed;
       const alpha = 0.25 + (Math.sin(s.phase) + 1) * 0.35;
-      ctx.beginPath();
-      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(248, 249, 250, ${alpha})`;
-      ctx.fill();
+      const sx = s.x * W;
+      const sy = s.y * H;
+      if (warpBoost > 0.03) {
+        const dx = sx - centerX;
+        const dy = sy - (H * 0.43);
+        const len = warpBoost * 0.08;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + dx * len, sy + dy * len);
+        ctx.strokeStyle = `rgba(255, 240, 200, ${alpha * 0.85})`;
+        ctx.lineWidth = s.r;
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(248, 249, 250, ${alpha})`;
+        ctx.fill();
+      }
     }
 
     // Aurora boreal sutil al superar 25 deseos
@@ -949,8 +983,10 @@
       els.spotlightAvatar.classList.add("is-hidden");
     }
     els.spotlightOrbDot.className = `spotlight-orb-dot color-${wish.color || "gold"}`;
+    const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
     const symbolPrefix = wish.symbol ? `${wish.symbol} ` : "";
-    els.spotlightBadgeText.textContent = `${symbolPrefix}${badgeLabel}`;
+    const meaningSuffix = colorCfg.meaning ? ` · ${colorCfg.meaning}` : "";
+    els.spotlightBadgeText.textContent = `${symbolPrefix}${badgeLabel}${meaningSuffix}`;
     els.spotlightMessage.textContent = `“${wish.message}”`;
     els.spotlightAuthor.textContent = `— ${wish.author}`;
 
@@ -1029,7 +1065,26 @@
 
     els.thermoBarFill.style.width = `${progress}%`;
     els.thermoPercent.textContent = `${progress}%`;
-    els.thermoNextText.textContent = `Próximos fuegos: ${nextGoal} deseos`;
+    els.thermoNextText.textContent = `Próximos fuegos: ${nextGoal} estrellas`;
+
+    if (els.colorBreakdownBar) {
+      if (totalCount === 0) {
+        els.colorBreakdownBar.innerHTML = "";
+      } else {
+        const counts = { gold: 0, purple: 0, red: 0, green: 0, cyan: 0 };
+        approvedWishes.forEach((w) => {
+          const key = w.color === "emerald" ? "cyan" : (counts[w.color] !== undefined ? w.color : "gold");
+          counts[key] += 1;
+        });
+        els.colorBreakdownBar.innerHTML = Object.entries(counts)
+          .filter(([, count]) => count > 0)
+          .map(([key, count]) => {
+            const pct = (count / totalCount) * 100;
+            return `<span style="width:${pct.toFixed(1)}%;background:${COLOR_MAP[key].hex}" title="${COLOR_MAP[key].meaning}: ${count}"></span>`;
+          })
+          .join("");
+      }
+    }
 
     const currentMilestone = Math.floor(totalCount / threshold);
     if (initialLoadDone && totalCount > 0 && currentMilestone > lastFireworksMilestone) {

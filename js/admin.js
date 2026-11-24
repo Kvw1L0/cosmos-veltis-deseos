@@ -36,6 +36,7 @@
     fireworksBtn: document.getElementById("fireworksBtn"),
     goldenTicketBtn: document.getElementById("goldenTicketBtn"),
     grandFinaleBtn: document.getElementById("grandFinaleBtn"),
+    exportCsvBtn: document.getElementById("exportCsvBtn"),
     resetTreeBtn: document.getElementById("resetTreeBtn"),
     filterTabs: document.getElementById("filterTabs"),
     wishesList: document.getElementById("wishesList")
@@ -230,19 +231,53 @@
     // Control de Escenario: Gran Final
     els.grandFinaleBtn.addEventListener("click", async () => {
       const msg = await window.NDModal.promptInput(
-        "Se lanzarán 10 segundos de fuegos artificiales continuos, giro dorado del árbol y el mensaje de cierre:",
+        "Se lanzarán 10 segundos de fuegos artificiales continuos, giro dorado de la constelación y el mensaje de cierre:",
         {
           title: "Disparar Gran Final",
           icon: "🌟",
-          defaultValue: "¡Feliz Navidad y Próspero Año Nuevo!",
+          defaultValue: "¡Hilos de Oro · Lo que haces importa!",
           placeholder: "Mensaje institucional de cierre...",
           confirmText: "¡Lanzar Gran Final!",
           cancelText: "Cancelar"
         }
       );
       if (msg !== null) {
-        await window.NocheDeseosDB.triggerGrandFinale(msg.trim() || "¡Feliz Navidad y Próspero Año Nuevo!");
+        await window.NocheDeseosDB.triggerGrandFinale(msg.trim() || "¡Hilos de Oro · Lo que haces importa!");
       }
+    });
+
+    // Exportar Cápsula del Tiempo 2027 (CSV UTF-8 con BOM)
+    els.exportCsvBtn.addEventListener("click", () => {
+      if (allWishes.length === 0) {
+        window.NDModal.alert("Aún no hay mensajes para exportar.", { title: "Cápsula vacía", icon: "📥" });
+        return;
+      }
+      const MEANINGS = {
+        gold: "Amarillo (Propósito)",
+        purple: "Morado (Inspiración)",
+        red: "Rojo (Pasión)",
+        green: "Verde (Cuidado)",
+        cyan: "Calipso (Innovación)",
+        emerald: "Calipso (Innovación)"
+      };
+      const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const header = ["Fecha", "Autor", "Color y Propósito", "Símbolo", "Mensaje", "Estado"];
+      const rows = allWishes.map((w) => [
+        w.createdAt ? new Date(w.createdAt).toLocaleString("es-CL") : "",
+        w.author,
+        MEANINGS[w.color] || w.color,
+        w.symbol || "✦",
+        w.message,
+        STATUS_LABELS[w.status] || w.status
+      ]);
+      const csvContent = "\uFEFF" + [header, ...rows].map((r) => r.map(csvEscape).join(",")).join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "capsula-hilos-de-oro-2027.csv";
+      link.click();
+      URL.revokeObjectURL(url);
     });
 
     // Control de Escenario: Limpiar Pantalla / Reiniciar Constelación
