@@ -244,12 +244,12 @@
       }
     });
 
-    // Control de Escenario: Limpiar Pantalla / Reiniciar Árbol
+    // Control de Escenario: Limpiar Pantalla / Reiniciar Constelación
     els.resetTreeBtn.addEventListener("click", async () => {
       const confirmed = await window.NDModal.confirm(
-        "Se eliminarán todos los deseos acumulados y se reiniciará el árbol en la pantalla gigante. Esta acción no se puede deshacer.",
+        "Se eliminarán todos los mensajes acumulados y se reiniciará la constelación en la pantalla gigante. Esta acción no se puede deshacer.",
         {
-          title: "¿Reiniciar Escenario?",
+          title: "¿Reiniciar Constelación?",
           icon: "⚠",
           variant: "danger",
           confirmText: "Sí, reiniciar",

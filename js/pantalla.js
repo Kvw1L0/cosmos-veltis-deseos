@@ -265,25 +265,24 @@
       });
     }
 
+    // Estrellas guía y polvo cósmico de la Constelación Hilos de Oro
     treeParticles.length = 0;
-    const TOTAL_TREE_POINTS = 580;
+    const TOTAL_GUIDE_STARS = 320;
     const GOLDEN_SPARKS = [
       "255, 244, 204", // Destello champagne
       "255, 217, 125", // Oro cálido
       "245, 184, 46",  // Hilo de oro principal
       "214, 138, 22"   // Ámbar profundo
     ];
-    for (let i = 0; i < TOTAL_TREE_POINTS; i++) {
-      const t = i / TOTAL_TREE_POINTS;
-      const spiralTurns = 8.5;
-      const angle = t * Math.PI * 2 * spiralTurns + (Math.random() - 0.5) * 0.45;
-      const goldRgb = GOLDEN_SPARKS[i % GOLDEN_SPARKS.length];
+    for (let i = 0; i < TOTAL_GUIDE_STARS; i++) {
+      const goldenAngle = 2.399963229728653;
+      const ringProgress = i / TOTAL_GUIDE_STARS;
       treeParticles.push({
-        t,
-        angle,
-        jitterR: (Math.random() - 0.5) * 18,
-        size: 1.45 + (1 - t * 0.45) * 2.25,
-        color: goldRgb,
+        theta: i * goldenAngle,
+        phi: (Math.random() - 0.5) * 1.15,
+        radiusFactor: 0.22 + Math.pow(ringProgress, 0.72) * 0.85,
+        size: 1.0 + Math.random() * 1.9,
+        color: GOLDEN_SPARKS[i % GOLDEN_SPARKS.length],
         twinkleOffset: Math.random() * Math.PI * 2
       });
     }
@@ -291,20 +290,21 @@
 
   function getTreeGeometry() {
     const centerX = W * 0.5;
-    const topY = H * 0.12;
+    const centerY = H * 0.43;
+    const topY = centerY;
     const bottomY = H * 0.84;
-    const treeHeight = bottomY - topY;
-    const maxRadius = Math.min(W * 0.22, treeHeight * 0.42);
-    return { centerX, topY, bottomY, treeHeight, maxRadius };
+    const maxRadius = Math.min(W * 0.38, H * 0.46);
+    return { centerX, centerY, topY, bottomY, maxRadius };
   }
 
-  function projectTreePoint(t, angle, rotation, jitterR = 0) {
-    const { centerX, bottomY, treeHeight, maxRadius } = getTreeGeometry();
-    const radius = ((1 - t) * maxRadius + jitterR) * (1 + treePulseBoost * 0.06);
-    const theta = angle + rotation;
-    const x = centerX + Math.cos(theta) * radius;
-    const depth = Math.sin(theta);
-    const y = bottomY - t * treeHeight + depth * radius * 0.16;
+  function projectConstellationPoint(theta, phi, radiusFactor, rotation) {
+    const { centerX, centerY, maxRadius } = getTreeGeometry();
+    const r = maxRadius * radiusFactor * (1 + treePulseBoost * 0.05);
+    const angle = theta + rotation;
+    // Órbita elíptica inclinada estilo KV Hilos de Oro
+    const x = centerX + Math.cos(angle) * r;
+    const depth = Math.sin(angle);
+    const y = centerY + Math.sin(phi) * (r * 0.52) + depth * (r * 0.22) - Math.cos(angle) * (r * 0.08);
     return { x, y, depth };
   }
 
@@ -314,9 +314,10 @@
     }
     const idx = ornamentPositions.size + indexHint + 1;
     const goldenAngle = 2.399963229728653;
-    const t = 0.08 + ((idx * 0.61803398875) % 0.82);
-    const angleOffset = idx * goldenAngle;
-    const pos = { t, angleOffset };
+    const theta = idx * goldenAngle;
+    const phi = Math.sin(idx * 1.73) * 0.85;
+    const radiusFactor = 0.24 + ((idx * 0.61803398875) % 0.74);
+    const pos = { theta, phi, radiusFactor };
     ornamentPositions.set(wishId, pos);
     return pos;
   }
@@ -634,11 +635,30 @@
       }
     }
 
-    // Partículas del Árbol
+    // Órbitas elípticas doradas inclinadas (KV Hilos de Oro)
+    const { centerY: cY, maxRadius: mR } = getTreeGeometry();
+    const orbitConfigs = [
+      { rx: mR * 1.05, ry: mR * 0.34, rot: -0.22 + Math.sin(frameTick * 0.004) * 0.04, alpha: 0.24 },
+      { rx: mR * 0.82, ry: mR * 0.26, rot: 0.28 - Math.sin(frameTick * 0.003) * 0.04, alpha: 0.18 },
+      { rx: mR * 0.56, ry: mR * 0.18, rot: -0.08, alpha: 0.14 }
+    ];
+    for (const orb of orbitConfigs) {
+      ctx.save();
+      ctx.translate(centerX, cY);
+      ctx.rotate(orb.rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, orb.rx, orb.ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(245, 184, 46, ${orb.alpha + treePulseBoost * 0.12})`;
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Estrellas guía y polvo cósmico de la constelación
     for (const p of treeParticles) {
-      const proj = projectTreePoint(p.t, p.angle, treeRotation, p.jitterR);
+      const proj = projectConstellationPoint(p.theta, p.phi, p.radiusFactor, treeRotation);
       const depthScale = 0.72 + (proj.depth + 1) * 0.22;
-      const twinkle = 0.45 + (Math.sin(frameTick * 0.045 + p.twinkleOffset) + 1) * 0.27;
+      const twinkle = 0.4 + (Math.sin(frameTick * 0.045 + p.twinkleOffset) + 1) * 0.3;
       const alpha = Math.min(1, twinkle * depthScale + treePulseBoost * 0.25);
 
       ctx.beginPath();
@@ -647,86 +667,95 @@
       ctx.fill();
     }
 
-    // Proyectar esferas y dibujar constelación entre esferas cercanas
+    // Proyectar estrellas de deseos aprobados y tejer Hilos de Oro entre ellas
     const projectedOrbs = approvedWishes.map((wish) => {
       const pos = getOrAssignOrnamentPos(wish.id);
-      const proj = projectTreePoint(pos.t, pos.angleOffset, treeRotation);
+      const proj = projectConstellationPoint(pos.theta, pos.phi, pos.radiusFactor, treeRotation);
       return { wish, proj };
     });
     lastProjectedOrbs = projectedOrbs;
 
-    ctx.lineWidth = 0.8;
+    // Hilos de Oro conectando estrellas cercanas y hacia el núcleo de origen
+    ctx.lineWidth = 1.05;
     for (let i = 0; i < projectedOrbs.length; i++) {
+      const a = projectedOrbs[i].proj;
+      if (i % 3 === 0) {
+        const distCenter = Math.hypot(a.x - centerX, a.y - cY);
+        if (distCenter < mR * 0.85) {
+          ctx.beginPath();
+          ctx.moveTo(centerX, cY);
+          ctx.lineTo(a.x, a.y);
+          ctx.strokeStyle = `rgba(245, 184, 46, ${0.14 + treePulseBoost * 0.15})`;
+          ctx.stroke();
+        }
+      }
       const limit = Math.min(projectedOrbs.length, i + 16);
       for (let j = i + 1; j < limit; j++) {
-        const a = projectedOrbs[i].proj;
         const b = projectedOrbs[j].proj;
-        const dx = a.x - b.x;
-        const dy = a.y - b.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 110) {
-          const lineAlpha = (1 - dist / 110) * 0.2;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist < 185) {
+          const lineAlpha = (1 - dist / 185) * (0.34 + treePulseBoost * 0.2);
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = `rgba(255, 209, 102, ${lineAlpha})`;
+          ctx.strokeStyle = `rgba(245, 184, 46, ${lineAlpha})`;
           ctx.stroke();
         }
       }
     }
 
-    // Esferas permanentes de deseos aprobados (+25% más grandes)
+    // Estrellas brillantes de cada deseo aprobado
     for (const { wish, proj } of projectedOrbs) {
       const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
       const isHighlighted = activeSpotlight && activeSpotlight.wish.id === wish.id;
-      const baseR = isHighlighted ? 14.4 + Math.sin(frameTick * 0.14) * 3.1 : 8.0;
-      const depthAlpha = proj.depth < -0.25 ? 0.55 : 0.95;
+      const baseR = isHighlighted ? 16 + Math.sin(frameTick * 0.14) * 3.2 : 9.2 + Math.sin(frameTick * 0.05 + proj.x) * 1.1;
+      const depthAlpha = proj.depth < -0.25 ? 0.6 : 0.98;
 
-      // Haz de luz hacia la tarjeta si está destacada
+      // Haz de luz hacia la postal si está destacada
       if (isHighlighted) {
         const beamGrad = ctx.createLinearGradient(proj.x, proj.y, W * 0.5, H * 0.72);
-        beamGrad.addColorStop(0, `rgba(${colorCfg.rgb}, 0.35)`);
+        beamGrad.addColorStop(0, `rgba(${colorCfg.rgb}, 0.42)`);
         beamGrad.addColorStop(1, `rgba(${colorCfg.rgb}, 0)`);
         ctx.beginPath();
         ctx.moveTo(proj.x, proj.y);
         ctx.lineTo(W * 0.5, H * 0.72);
         ctx.strokeStyle = beamGrad;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.stroke();
       }
 
-      const orbGlow = ctx.createRadialGradient(proj.x, proj.y, 1, proj.x, proj.y, baseR * 2.8);
-      orbGlow.addColorStop(0, `rgba(${colorCfg.rgb}, ${isHighlighted ? 0.95 : 0.48 * depthAlpha})`);
+      // Halo estelar
+      const orbGlow = ctx.createRadialGradient(proj.x, proj.y, 1, proj.x, proj.y, baseR * 3.1);
+      orbGlow.addColorStop(0, `rgba(${colorCfg.rgb}, ${isHighlighted ? 0.95 : 0.55 * depthAlpha})`);
       orbGlow.addColorStop(1, `rgba(${colorCfg.rgb}, 0)`);
       ctx.fillStyle = orbGlow;
       ctx.beginPath();
-      ctx.arc(proj.x, proj.y, baseR * 2.8, 0, Math.PI * 2);
+      ctx.arc(proj.x, proj.y, baseR * 3.1, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.beginPath();
-      ctx.arc(proj.x, proj.y, baseR, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${colorCfg.rgb}, ${depthAlpha})`;
-      ctx.fill();
+      // Destello de estrella de 4 puntas
+      drawStar(proj.x, proj.y, 4, baseR * 1.45, baseR * 0.36, `rgba(${colorCfg.rgb}, ${depthAlpha})`);
 
+      // Núcleo incandescente
       ctx.beginPath();
-      ctx.arc(proj.x - baseR * 0.3, proj.y - baseR * 0.3, baseR * 0.32, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${0.75 * depthAlpha})`;
+      ctx.arc(proj.x, proj.y, baseR * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 252, 240, ${depthAlpha})`;
       ctx.fill();
     }
 
-    // Estrella en la punta del árbol (escala con el total de deseos)
+    // Estrella de Origen en el centro de la constelación (escala con el total de deseos)
     const wishScale = 1 + Math.min(0.6, approvedWishes.length * 0.015);
     const starPulse = (1 + Math.sin(frameTick * 0.05) * 0.12) * wishScale;
-    const starHalo = ctx.createRadialGradient(centerX, topY - 12, 2, centerX, topY - 12, 50 * starPulse);
-    starHalo.addColorStop(0, "rgba(255, 245, 200, 0.95)");
-    starHalo.addColorStop(0.35, "rgba(255, 209, 102, 0.45)");
-    starHalo.addColorStop(1, "rgba(255, 209, 102, 0)");
+    const starHalo = ctx.createRadialGradient(centerX, cY, 2, centerX, cY, 64 * starPulse);
+    starHalo.addColorStop(0, "rgba(255, 248, 220, 0.95)");
+    starHalo.addColorStop(0.35, "rgba(245, 184, 46, 0.48)");
+    starHalo.addColorStop(1, "rgba(245, 184, 46, 0)");
     ctx.fillStyle = starHalo;
     ctx.beginPath();
-    ctx.arc(centerX, topY - 12, 50 * starPulse, 0, Math.PI * 2);
+    ctx.arc(centerX, cY, 64 * starPulse, 0, Math.PI * 2);
     ctx.fill();
 
-    drawStar(centerX, topY - 12, 5, 16 * starPulse, 7 * starPulse);
+    drawStar(centerX, cY, 4, 22 * starPulse, 5.5 * starPulse, "#FFF7D6");
 
     // Chispas ascendentes de aplauso móvil
     for (let i = risingSparks.length - 1; i >= 0; i--) {
@@ -744,12 +773,12 @@
       ctx.fill();
     }
 
-    // Cometas entrantes
+    // Cometas / estrellas fugaces entrantes
     for (let i = comets.length - 1; i >= 0; i--) {
       const c = comets[i];
       c.progress += c.speed;
       const t = Math.min(1, c.progress);
-      const target = projectTreePoint(c.pos.t, c.pos.angleOffset, treeRotation);
+      const target = projectConstellationPoint(c.pos.theta, c.pos.phi, c.pos.radiusFactor, treeRotation);
 
       const inv = 1 - t;
       const cx = inv * inv * c.startX + 2 * inv * t * c.ctrlX + t * t * target.x;
@@ -827,7 +856,7 @@
     requestAnimationFrame(renderFrame);
   }
 
-  function drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+  function drawStar(cx, cy, spikes, outerRadius, innerRadius, fillColor = "#FFF5CC") {
     let rot = (Math.PI / 2) * 3;
     const step = Math.PI / spikes;
     ctx.beginPath();
@@ -839,7 +868,7 @@
       rot += step;
     }
     ctx.closePath();
-    ctx.fillStyle = "#FFF5CC";
+    ctx.fillStyle = fillColor;
     ctx.fill();
   }
 
@@ -1101,7 +1130,7 @@
       const hit = lastProjectedOrbs.find(({ proj }) => Math.hypot(proj.x - mx, proj.y - my) < 18);
       if (hit) {
         sound.playChime();
-        showSpotlightCard(hit.wish, { isIdle: false, badgeLabel: "Deseo del Árbol" });
+        showSpotlightCard(hit.wish, { isIdle: false, badgeLabel: "Estrella de la Constelación" });
       }
     });
 

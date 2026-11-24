@@ -330,7 +330,7 @@
     } else if (state.queueLength > 0) {
       pill.textContent = `En cola · ${state.queueLength} en espera en pantalla`;
     } else {
-      pill.textContent = "✦ Tu esfera ya brilla en el árbol";
+      pill.textContent = "✦ Tu estrella ya brilla en la constelación";
     }
   }
 
@@ -427,7 +427,7 @@
     // Footer
     g.fillStyle = "rgba(248, 249, 250, 0.55)";
     g.font = "400 28px Outfit, sans-serif";
-    g.fillText("Mi deseo iluminando la noche en vivo", 540, 1690);
+    g.fillText("Mi estrella iluminando la constelación en vivo", 540, 1690);
 
     const link = document.createElement("a");
     link.download = "mi-deseo-navidad.png";
@@ -911,10 +911,10 @@
 
             if (savedWish.status === "pending") {
               els.confirmationMsg.textContent =
-                "Tu deseo fue recibido y pasará a la pantalla en unos instantes tras ser validado.";
+                "Tu mensaje fue recibido y se encenderá en la constelación tras ser validado.";
             } else {
               els.confirmationMsg.textContent =
-                "Tu esfera de luz ya va camino al árbol gigante. ¡Mira la pantalla!";
+                "Tu estrella ya va camino a la constelación. ¡Mira la pantalla!";
             }
             goToStep(4);
           } catch {
