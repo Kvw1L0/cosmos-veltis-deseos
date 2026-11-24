@@ -15,13 +15,13 @@
  */
 
 const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyClGXO8Xz08-qdUva_FZFKZk_Ig8tfAJgE",
+  authDomain: "vela-compartida-01a14bed.firebaseapp.com",
+  databaseURL: "https://vela-compartida-01a14bed-default-rtdb.firebaseio.com",
+  projectId: "vela-compartida-01a14bed",
+  storageBucket: "vela-compartida-01a14bed.firebasestorage.app",
+  messagingSenderId: "899370760497",
+  appId: "1:899370760497:web:2b94cf0e2261b79ec5d810"
 };
 
 // Lista configurable de palabras bloqueadas (Filtro anti-troll automático)
