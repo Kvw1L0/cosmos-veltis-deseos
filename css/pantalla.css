@@ -62,6 +62,12 @@ body.pantalla-body {
   align-items: center;
   gap: 10px;
   pointer-events: auto;
+  transition: opacity 0.6s ease;
+}
+
+body.is-hud-hidden .hud-controls {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .audio-btn {

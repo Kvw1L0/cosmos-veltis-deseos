@@ -175,6 +175,32 @@ body.mobile-body {
   font-weight: 600;
 }
 
+/* Inspiration Chips */
+.inspiration-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip-btn {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 209, 102, 0.28);
+  background: rgba(255, 209, 102, 0.08);
+  color: var(--gold);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.chip-btn:hover,
+.chip-btn:active {
+  background: rgba(255, 209, 102, 0.2);
+  border-color: var(--gold);
+}
+
 /* Voice Mic Button */
 .mic-btn {
   position: absolute;

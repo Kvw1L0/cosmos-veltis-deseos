@@ -1,0 +1,19 @@
+{
+  "rules": {
+    "wishes": {
+      ".read": true,
+      ".write": true,
+      "$wishId": {
+        ".validate": "newData.hasChildren(['id', 'author', 'message', 'color', 'status', 'createdAt']) && newData.child('author').isString() && newData.child('author').val().length <= 40 && newData.child('message').isString() && newData.child('message').val().length <= 140 && (newData.child('color').val() === 'gold' || newData.child('color').val() === 'red' || newData.child('color').val() === 'emerald')"
+      }
+    },
+    "settings": {
+      ".read": true,
+      ".write": true
+    },
+    "commands": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

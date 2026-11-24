@@ -253,6 +253,7 @@
     editAuthorBtn: document.getElementById("editAuthorBtn"),
     wishInput: document.getElementById("wishInput"),
     charCounter: document.getElementById("charCounter"),
+    inspirationChips: document.getElementById("inspirationChips"),
     micBtn: document.getElementById("micBtn"),
     colorPicker: document.getElementById("colorPicker"),
     symbolPicker: document.getElementById("symbolPicker"),
@@ -264,6 +265,7 @@
     liveStatusPill: document.getElementById("liveStatusPill"),
     confirmationMsg: document.getElementById("confirmationMsg"),
     sendSparkBtn: document.getElementById("sendSparkBtn"),
+    downloadPostcardBtn: document.getElementById("downloadPostcardBtn"),
     sendAnotherBtn: document.getElementById("sendAnotherBtn")
   };
 
@@ -284,8 +286,116 @@
     } else if (myWish.status === "rejected") {
       pill.textContent = "No pudo mostrarse en pantalla";
     } else {
-      pill.textContent = "✦ Tu esfera ya brilla en el árbol";
+      const approved = state.latestWishes.filter((w) => w.status === "approved");
+      const activeIdx = state.activeWishId ? approved.findIndex((w) => w.id === state.activeWishId) : -1;
+      const myIdx = approved.findIndex((w) => w.id === state.lastWishId);
+      if (activeIdx >= 0 && myIdx > activeIdx) {
+        const turns = myIdx - activeIdx;
+        pill.textContent = `En cola · Turno #${turns} (~${turns * 9}s)`;
+      } else {
+        pill.textContent = "✦ Tu esfera ya brilla en el árbol";
+      }
     }
+  }
+
+  function downloadStoriesPostcard() {
+    const c = document.createElement("canvas");
+    c.width = 1080;
+    c.height = 1920;
+    const g = c.getContext("2d");
+
+    // Fondo nocturno
+    const grad = g.createLinearGradient(0, 0, 400, 1920);
+    grad.addColorStop(0, "#060B19");
+    grad.addColorStop(0.55, "#08131E");
+    grad.addColorStop(1, "#0B1F1A");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 1080, 1920);
+
+    // Estrellas sutiles
+    for (let i = 0; i < 90; i++) {
+      const sx = (Math.sin(i * 91.7) * 0.5 + 0.5) * 1080;
+      const sy = (Math.cos(i * 47.3) * 0.5 + 0.5) * 1920;
+      const sr = 1 + (i % 3);
+      g.beginPath();
+      g.arc(sx, sy, sr, 0, Math.PI * 2);
+      g.fillStyle = `rgba(255, 209, 102, ${0.25 + (i % 5) * 0.12})`;
+      g.fill();
+    }
+
+    // Marco doble postal
+    g.strokeStyle = "rgba(255, 209, 102, 0.55)";
+    g.lineWidth = 4;
+    g.strokeRect(70, 140, 940, 1640);
+    g.strokeStyle = "rgba(255, 209, 102, 0.25)";
+    g.lineWidth = 2;
+    g.strokeRect(92, 162, 896, 1596);
+
+    // Título superior
+    g.textAlign = "center";
+    g.fillStyle = "#FFD166";
+    g.font = "600 34px Outfit, sans-serif";
+    g.fillText("✦  NOCHE DE DESEOS  ✦", 540, 310);
+
+    // Esfera luminosa central
+    const rgb = COLOR_RGB[state.color] || COLOR_RGB.gold;
+    const orbGlow = g.createRadialGradient(540, 560, 10, 540, 560, 190);
+    orbGlow.addColorStop(0, `rgba(${rgb}, 0.85)`);
+    orbGlow.addColorStop(0.45, `rgba(${rgb}, 0.28)`);
+    orbGlow.addColorStop(1, `rgba(${rgb}, 0)`);
+    g.fillStyle = orbGlow;
+    g.beginPath();
+    g.arc(540, 560, 190, 0, Math.PI * 2);
+    g.fill();
+
+    g.beginPath();
+    g.arc(540, 560, 82, 0, Math.PI * 2);
+    g.fillStyle = `rgba(${rgb}, 0.95)`;
+    g.fill();
+
+    g.fillStyle = "#FFFFFF";
+    g.font = "700 64px sans-serif";
+    g.fillText(state.symbol || "✦", 540, 582);
+
+    // Mensaje envuelto
+    g.fillStyle = "#F8F9FA";
+    g.font = "700 54px Cinzel, Georgia, serif";
+    const words = (`“${state.message}”`).split(" ");
+    const lines = [];
+    let currentLine = "";
+    for (const w of words) {
+      const test = currentLine ? `${currentLine} ${w}` : w;
+      if (g.measureText(test).width > 780) {
+        lines.push(currentLine);
+        currentLine = w;
+      } else {
+        currentLine = test;
+      }
+    }
+    if (currentLine) lines.push(currentLine);
+
+    let y = 840;
+    for (const line of lines) {
+      g.fillText(line, 540, y);
+      y += 76;
+    }
+
+    // Divisor y autor
+    g.fillStyle = "#FFD166";
+    g.font = "600 34px Outfit, sans-serif";
+    g.fillText("— ✦ ❄ ✦ —", 540, y + 60);
+    g.font = "600 42px Outfit, sans-serif";
+    g.fillText(`— ${state.author}`, 540, y + 135);
+
+    // Footer
+    g.fillStyle = "rgba(248, 249, 250, 0.55)";
+    g.font = "400 28px Outfit, sans-serif";
+    g.fillText("Mi deseo iluminando la noche en vivo", 540, 1690);
+
+    const link = document.createElement("a");
+    link.download = "mi-deseo-navidad.png";
+    link.href = c.toDataURL("image/png");
+    link.click();
   }
 
   // --------------------------------------------------------------------------
@@ -378,6 +488,17 @@
     }
     els.wishInput.addEventListener("input", updateCharCounter);
 
+    // Chips de inspiración rápida
+    if (els.inspirationChips) {
+      els.inspirationChips.addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip-btn");
+        if (!chip) return;
+        els.wishInput.value = (chip.dataset.template || "").slice(0, 140);
+        updateCharCounter();
+        els.wishInput.focus();
+      });
+    }
+
     // Voz a texto
     let baseTextBeforeVoice = "";
     const recorder = new VoiceRecorder({
@@ -444,12 +565,48 @@
       gsap.set(els.ornamentSphere, { y: 0, scale: 1, opacity: 1 });
       state.isLaunching = false;
       goToStep(3);
+      // Micro-guía visual de swipe-up al entrar al Paso 3
+      setTimeout(() => {
+        if (state.currentStep === 3 && !state.isLaunching) {
+          gsap.fromTo(
+            els.ornamentSphere,
+            { y: 0 },
+            { y: -18, duration: 0.42, repeat: 1, yoyo: true, ease: "power1.inOut" }
+          );
+        }
+      }, 380);
     });
 
     els.backToEditBtn.addEventListener("click", () => goToStep(2));
 
     // Mecánica de Lanzamiento Swipe-Up (Touch + Mouse vía Pointer Events)
     setupSwipeLaunch();
+
+    // Descargar Postal para Stories / WhatsApp
+    if (els.downloadPostcardBtn) {
+      els.downloadPostcardBtn.addEventListener("click", downloadStoriesPostcard);
+    }
+
+    // Reintento automático si hubo corte de Wi-Fi
+    const OFFLINE_KEY = "nd_offline_wish_queue";
+    async function flushOfflineQueue() {
+      try {
+        const raw = localStorage.getItem(OFFLINE_KEY);
+        if (!raw) return;
+        const queue = JSON.parse(raw);
+        if (!Array.isArray(queue) || queue.length === 0) return;
+        localStorage.removeItem(OFFLINE_KEY);
+        for (const item of queue) {
+          const saved = await window.NocheDeseosDB.addWish(item);
+          state.lastWishId = saved.id;
+        }
+        updateLiveWishStatus();
+      } catch {
+        // Reintentará en la próxima reconexión
+      }
+    }
+    window.addEventListener("online", flushOfflineQueue);
+    flushOfflineQueue();
 
     // Chispa de aplauso en vivo
     let sparkCooldown = false;
@@ -546,13 +703,28 @@
             }
             goToStep(4);
           } catch {
-            state.isLaunching = false;
-            gsap.set(sphere, { y: 0, scale: 1, opacity: 1 });
-            window.NDModal.alert("Ocurrió un error al enviar tu deseo. Intenta nuevamente.", {
-              title: "Error de conexión",
-              variant: "danger",
-              icon: "⚠"
-            });
+            try {
+              const queue = JSON.parse(localStorage.getItem("nd_offline_wish_queue") || "[]");
+              queue.push({
+                author: state.author,
+                message: state.message,
+                color: state.color,
+                symbol: state.symbol
+              });
+              localStorage.setItem("nd_offline_wish_queue", JSON.stringify(queue));
+              els.liveStatusPill.textContent = "Sin señal · Se enviará al reconectar";
+              els.confirmationMsg.textContent =
+                "Guardamos tu deseo en tu teléfono y se lanzará automáticamente en cuanto vuelva la conexión.";
+              goToStep(4);
+            } catch {
+              state.isLaunching = false;
+              gsap.set(sphere, { y: 0, scale: 1, opacity: 1 });
+              window.NDModal.alert("Ocurrió un error al enviar tu deseo. Intenta nuevamente.", {
+                title: "Error de conexión",
+                variant: "danger",
+                icon: "⚠"
+              });
+            }
           }
         }
       });

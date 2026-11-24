@@ -335,6 +335,9 @@
     }
   }
 
+  const sparkTimestamps = [];
+  let lastOvationAt = 0;
+
   function spawnApplauseSparks(colorKey = "gold") {
     const colorCfg = COLOR_MAP[colorKey] || COLOR_MAP.gold;
     const { centerX, bottomY } = getTreeGeometry();
@@ -351,6 +354,31 @@
       });
     }
     treePulseBoost = Math.min(1, treePulseBoost + 0.35);
+
+    // Detectar Ovación Masiva (>= 5 chispas en 5 segundos)
+    const now = Date.now();
+    sparkTimestamps.push(now);
+    while (sparkTimestamps.length > 0 && now - sparkTimestamps[0] > 5000) {
+      sparkTimestamps.shift();
+    }
+    if (sparkTimestamps.length >= 5 && now - lastOvationAt > 10000) {
+      lastOvationAt = now;
+      skyFlashAlpha = 0.2;
+      treePulseBoost = 1;
+      showMilestoneBanner("✦ ¡Ovación del Público! ✦", 3500);
+      for (let i = 0; i < 55; i++) {
+        risingSparks.push({
+          x: centerX + (Math.random() - 0.5) * 280,
+          y: bottomY + 15,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: -(3.2 + Math.random() * 4.5),
+          life: 1,
+          decay: 0.01 + Math.random() * 0.008,
+          r: 2.4 + Math.random() * 3,
+          rgb: COLOR_MAP.gold.rgb
+        });
+      }
+    }
   }
 
   function showMilestoneBanner(text, durationMs = 4500) {
@@ -518,8 +546,27 @@
       ctx.fill();
     }
 
-    // Nieve (capas 0 y 1 detrás del árbol)
-    for (const f of snowFlakes) {
+    // Aurora boreal sutil al superar 25 deseos
+    if (approvedWishes.length >= 25) {
+      const auroraGrad = ctx.createLinearGradient(0, H * 0.04, W, H * 0.34);
+      const wave = (Math.sin(frameTick * 0.012) + 1) * 0.5;
+      auroraGrad.addColorStop(0, `rgba(46, 196, 182, ${0.04 + wave * 0.05})`);
+      auroraGrad.addColorStop(0.5, `rgba(255, 209, 102, ${0.03 + (1 - wave) * 0.04})`);
+      auroraGrad.addColorStop(1, "rgba(46, 196, 182, 0.02)");
+      ctx.fillStyle = auroraGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.14);
+      ctx.bezierCurveTo(W * 0.3, H * (0.04 + wave * 0.08), W * 0.7, H * (0.24 - wave * 0.08), W, H * 0.1);
+      ctx.lineTo(W, H * 0.36);
+      ctx.lineTo(0, H * 0.36);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Nieve (capas 0 y 1 detrás del árbol; destellos dorados al superar 10 deseos)
+    const hasGoldenSnow = approvedWishes.length >= 10;
+    for (let idx = 0; idx < snowFlakes.length; idx++) {
+      const f = snowFlakes[idx];
       f.y += f.vy;
       f.x += f.vx + Math.sin(frameTick * 0.01 + f.layer) * 0.15;
       if (f.y > H + 8) {
@@ -532,7 +579,8 @@
       if (f.layer < 2) {
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(248, 249, 250, ${f.alpha})`;
+        const rgb = hasGoldenSnow && idx % 5 === 0 ? COLOR_MAP.gold.rgb : "248, 249, 250";
+        ctx.fillStyle = `rgba(${rgb}, ${f.alpha})`;
         ctx.fill();
       }
     }
@@ -866,6 +914,19 @@
     initQRCode();
     requestAnimationFrame(renderFrame);
     startIdleMonitor();
+
+    // Auto-ocultar controles tras 5s de inactividad para pantalla LED limpia
+    let hudHideTimer = null;
+    function showHudTemporarily() {
+      document.body.classList.remove("is-hud-hidden");
+      clearTimeout(hudHideTimer);
+      hudHideTimer = setTimeout(() => {
+        document.body.classList.add("is-hud-hidden");
+      }, 5000);
+    }
+    window.addEventListener("mousemove", showHudTemporarily);
+    window.addEventListener("touchstart", showHudTemporarily);
+    showHudTemporarily();
 
     els.audioToggleBtn.addEventListener("click", () => {
       const enabled = sound.toggle();
