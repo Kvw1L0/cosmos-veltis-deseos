@@ -83,8 +83,13 @@
       return;
     }
 
-    els.wishesList.innerHTML = list
-      .map((wish) => {
+    const MAX_RENDER = 120;
+    const visibleList = list.slice(0, MAX_RENDER);
+    const extraCount = list.length - visibleList.length;
+
+    els.wishesList.innerHTML =
+      visibleList
+        .map((wish) => {
         const status = wish.status || "pending";
         const canApprove = status !== "approved";
         const canReject = status !== "rejected";
@@ -111,7 +116,8 @@
           </article>
         `;
       })
-      .join("");
+        .join("") +
+      (extraCount > 0 ? `<div class="wish-empty">Mostrando los ${MAX_RENDER} deseos más recientes/pendientes (${extraCount} anteriores ocultos para mantener fluidez).</div>` : "");
   }
 
   async function init() {

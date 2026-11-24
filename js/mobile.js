@@ -235,8 +235,11 @@
     currentStep: 1,
     isLaunching: false,
     lastWishId: null,
+    myWish: null,
+    unsubMyWish: null,
     activeWishId: null,
-    latestWishes: [],
+    activeWishAuthor: null,
+    queueLength: 0,
     myWishIds: JSON.parse(localStorage.getItem("nd_my_wish_ids") || "[]")
   };
 
@@ -286,13 +289,23 @@
     closeGoldenWinnerBtn: document.getElementById("closeGoldenWinnerBtn")
   };
 
+  function watchMyWish(wishId) {
+    if (typeof state.unsubMyWish === "function") {
+      state.unsubMyWish();
+      state.unsubMyWish = null;
+    }
+    state.lastWishId = wishId;
+    if (!wishId) return;
+    state.unsubMyWish = window.NocheDeseosDB.subscribeWishById(wishId, (wish) => {
+      state.myWish = wish;
+      updateLiveWishStatus();
+    });
+  }
+
   function updateLiveWishStatus() {
     if (els.stageReactionsBox) {
-      const activeWish = state.activeWishId
-        ? state.latestWishes.find((w) => w.id === state.activeWishId)
-        : null;
-      if (activeWish && state.currentStep === 4) {
-        els.stageActiveAuthor.textContent = activeWish.author;
+      if (state.activeWishId && state.activeWishAuthor && state.currentStep === 4) {
+        els.stageActiveAuthor.textContent = state.activeWishAuthor;
         els.stageReactionsBox.classList.remove("is-hidden");
       } else {
         els.stageReactionsBox.classList.add("is-hidden");
@@ -300,7 +313,7 @@
     }
 
     if (!state.lastWishId || state.currentStep !== 4) return;
-    const myWish = state.latestWishes.find((w) => w.id === state.lastWishId);
+    const myWish = state.myWish;
     const pill = els.liveStatusPill;
 
     if (state.activeWishId && state.activeWishId === state.lastWishId) {
@@ -314,16 +327,10 @@
       pill.textContent = "En revisión de moderación...";
     } else if (myWish.status === "rejected") {
       pill.textContent = "No pudo mostrarse en pantalla";
+    } else if (state.queueLength > 0) {
+      pill.textContent = `En cola · ${state.queueLength} en espera en pantalla`;
     } else {
-      const approved = state.latestWishes.filter((w) => w.status === "approved");
-      const activeIdx = state.activeWishId ? approved.findIndex((w) => w.id === state.activeWishId) : -1;
-      const myIdx = approved.findIndex((w) => w.id === state.lastWishId);
-      if (activeIdx >= 0 && myIdx > activeIdx) {
-        const turns = myIdx - activeIdx;
-        pill.textContent = `En cola · Turno #${turns} (~${turns * 9}s)`;
-      } else {
-        pill.textContent = "✦ Tu esfera ya brilla en el árbol";
-      }
+      pill.textContent = "✦ Tu esfera ya brilla en el árbol";
     }
   }
 
@@ -471,13 +478,10 @@
       els.connectionLabel.textContent = "En Vivo";
     }
 
-    window.NocheDeseosDB.subscribeWishes((wishes) => {
-      state.latestWishes = wishes;
-      updateLiveWishStatus();
-    });
-
     window.NocheDeseosDB.subscribeSettings((settings) => {
       state.activeWishId = settings.activeWishId || null;
+      state.activeWishAuthor = settings.activeWishAuthor || null;
+      state.queueLength = settings.queueLength || 0;
       updateLiveWishStatus();
     });
 
@@ -744,10 +748,13 @@
       els.goldenWinnerOverlay.classList.add("is-hidden");
     });
 
-    // Reacciones en vivo a deseos proyectados
+    // Reacciones en vivo a deseos proyectados (con throttle de 400ms)
+    let lastReactionSent = 0;
     els.reactionBtns.addEventListener("click", async (e) => {
       const btn = e.target.closest(".reaction-btn");
       if (!btn || !state.activeWishId) return;
+      if (Date.now() - lastReactionSent < 400) return;
+      lastReactionSent = Date.now();
       if (typeof navigator.vibrate === "function") navigator.vibrate(15);
       await window.NocheDeseosDB.triggerReaction(btn.dataset.emoji || "♥", state.activeWishId);
     });
@@ -801,7 +808,7 @@
         localStorage.removeItem(OFFLINE_KEY);
         for (const item of queue) {
           const saved = await window.NocheDeseosDB.addWish(item);
-          state.lastWishId = saved.id;
+          watchMyWish(saved.id);
         }
         updateLiveWishStatus();
       } catch {
@@ -896,7 +903,8 @@
               symbol: state.symbol,
               avatar: state.avatar
             });
-            state.lastWishId = savedWish.id;
+            state.myWish = savedWish;
+            watchMyWish(savedWish.id);
             state.myWishIds.push(savedWish.id);
             localStorage.setItem("nd_my_wish_ids", JSON.stringify(state.myWishIds));
 

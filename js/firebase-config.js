@@ -222,7 +222,9 @@ function containsBlockedWords(text) {
       moderationMode: "auto", // "auto" | "manual"
       fireworksThreshold: 10,
       ttsEnabled: false,
-      activeWishId: null
+      activeWishId: null,
+      activeWishAuthor: null,
+      queueLength: 0
     },
     commands: {
       fireworks: 0,
@@ -358,6 +360,15 @@ function containsBlockedWords(text) {
         cb(normalizeWishes(readState().wishes));
         return () => wishListeners.delete(cb);
       },
+      subscribeWishById(wishId, cb) {
+        const handler = (wishes) => {
+          const found = wishes.find((w) => w.id === wishId) || null;
+          cb(found);
+        };
+        wishListeners.add(handler);
+        handler(normalizeWishes(readState().wishes));
+        return () => wishListeners.delete(handler);
+      },
       subscribeSettings(cb) {
         settingsListeners.add(cb);
         cb(readState().settings);
@@ -418,6 +429,13 @@ function containsBlockedWords(text) {
       async setActiveWish(wishId) {
         const state = readState();
         state.settings.activeWishId = wishId || null;
+        writeState(state);
+      },
+      async setActiveStageState({ activeWishId = null, activeWishAuthor = null, queueLength = 0 } = {}) {
+        const state = readState();
+        state.settings.activeWishId = activeWishId;
+        state.settings.activeWishAuthor = activeWishAuthor;
+        state.settings.queueLength = queueLength;
         writeState(state);
       },
       async triggerFireworks() {
@@ -526,6 +544,16 @@ function containsBlockedWords(text) {
         });
         return () => unsub();
       },
+      subscribeWishById(wishId, cb) {
+        let unsub = () => {};
+        ensureInit().then(() => {
+          const wishRef = fbDb.ref(db, `wishes/${wishId}`);
+          unsub = fbDb.onValue(wishRef, (snapshot) => {
+            cb(snapshot.val() || null);
+          });
+        });
+        return () => unsub();
+      },
       subscribeSettings(cb) {
         let unsub = () => {};
         ensureInit().then(() => {
@@ -629,6 +657,14 @@ function containsBlockedWords(text) {
       async setActiveWish(wishId) {
         await ensureInit();
         await fbDb.update(fbDb.ref(db, "settings"), { activeWishId: wishId || null });
+      },
+      async setActiveStageState({ activeWishId = null, activeWishAuthor = null, queueLength = 0 } = {}) {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, "settings"), {
+          activeWishId,
+          activeWishAuthor,
+          queueLength
+        });
       },
       async triggerFireworks() {
         await ensureInit();

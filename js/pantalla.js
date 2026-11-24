@@ -323,7 +323,8 @@
   }
 
   function spawnBurst(x, y, rgb, count = 48) {
-    for (let i = 0; i < count; i++) {
+    const allowed = Math.max(0, Math.min(count, 350 - burstParticles.length));
+    for (let i = 0; i < allowed; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 1.2 + Math.random() * 5.2;
       burstParticles.push({
@@ -345,7 +346,9 @@
   function spawnApplauseSparks(colorKey = "gold") {
     const colorCfg = COLOR_MAP[colorKey] || COLOR_MAP.gold;
     const { centerX, bottomY } = getTreeGeometry();
-    for (let i = 0; i < 18; i++) {
+    const sparkRoom = Math.max(0, 150 - risingSparks.length);
+    const count = Math.min(18, sparkRoom);
+    for (let i = 0; i < count; i++) {
       risingSparks.push({
         x: centerX + (Math.random() - 0.5) * 160,
         y: bottomY + 10,
@@ -614,7 +617,8 @@
 
     ctx.lineWidth = 0.8;
     for (let i = 0; i < projectedOrbs.length; i++) {
-      for (let j = i + 1; j < projectedOrbs.length; j++) {
+      const limit = Math.min(projectedOrbs.length, i + 16);
+      for (let j = i + 1; j < limit; j++) {
         const a = projectedOrbs[i].proj;
         const b = projectedOrbs[j].proj;
         const dx = a.x - b.x;
@@ -802,10 +806,21 @@
   // --------------------------------------------------------------------------
   // 4. Sistema de Cola, Spotlight (8s) y Modo Idle (15s)
   // --------------------------------------------------------------------------
+  function getAdaptiveDurationMs() {
+    if (wishQueue.length > 15) return 2400;
+    if (wishQueue.length >= 8) return 3500;
+    if (wishQueue.length >= 3) return 5000;
+    return 8000;
+  }
+
   function showSpotlightCard(wish, { isIdle = false, badgeLabel = "Nuevo Deseo" } = {}) {
     activeSpotlight = { wish, isIdle };
     lastActivityTime = Date.now();
-    window.NocheDeseosDB.setActiveWish(wish.id);
+    window.NocheDeseosDB.setActiveStageState({
+      activeWishId: wish.id,
+      activeWishAuthor: wish.author,
+      queueLength: wishQueue.length
+    });
 
     const card = els.spotlightCard;
     card.classList.remove("is-finale-mode");
@@ -834,21 +849,26 @@
     );
 
     clearTimeout(spotlightTimer);
+    const displayDuration = isIdle ? 8000 : getAdaptiveDurationMs();
     spotlightTimer = setTimeout(() => {
       gsap.to(card, {
         opacity: 0,
         y: -16,
         scale: 0.97,
-        duration: 0.5,
+        duration: 0.45,
         ease: "power2.in",
         onComplete: () => {
           activeSpotlight = null;
-          window.NocheDeseosDB.setActiveWish(null);
+          window.NocheDeseosDB.setActiveStageState({
+            activeWishId: null,
+            activeWishAuthor: null,
+            queueLength: wishQueue.length
+          });
           lastActivityTime = Date.now();
           processNextInQueue();
         }
       });
-    }, 8000);
+    }, displayDuration);
   }
 
   function processNextInQueue() {
@@ -992,6 +1012,7 @@
 
     function spawnFloatingReaction(emoji) {
       if (!els.floatingReactionsLayer) return;
+      if (els.floatingReactionsLayer.childElementCount >= 18) return;
       const el = document.createElement("span");
       el.className = "floating-reaction";
       el.textContent = emoji;
