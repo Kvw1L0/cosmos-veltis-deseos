@@ -25,6 +25,16 @@
       <div class="admin-header-right">
         <div class="mode-switch-box">
           <span class="mode-switch-text">
+            Cóctel Sellado: <span id="cocktailLabel">Off</span>
+          </span>
+          <label class="switch-toggle" title="Guardar mensajes en secreto durante el cóctel hasta iniciar la revelación en la cena">
+            <input id="cocktailSealedToggle" type="checkbox" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="mode-switch-box">
+          <span class="mode-switch-text">
             Voz (TTS): <span id="ttsLabel">Off</span>
           </span>
           <label class="switch-toggle" title="Leer deseos destacados en voz alta en la pantalla">
@@ -82,6 +92,9 @@
         </button>
         <button id="goldenTicketBtn" class="btn btn-gold" type="button">
           🎟 Sorteo Estrella Dorada
+        </button>
+        <button id="revelationBtn" class="btn btn-emerald" type="button">
+          ✨ Iniciar Revelación (Cena)
         </button>
         <button id="grandFinaleBtn" class="btn btn-emerald" type="button">
           🌟 Gran Final

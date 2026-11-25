@@ -323,6 +323,8 @@
     });
   }
 
+  let lastAlertedActiveId = null;
+
   function updateLiveWishStatus() {
     if (els.stageReactionsBox) {
       if (state.activeWishId && state.activeWishAuthor && state.currentStep === 4) {
@@ -338,20 +340,34 @@
     const pill = els.liveStatusPill;
 
     if (state.activeWishId && state.activeWishId === state.lastWishId) {
-      pill.textContent = "✦ ¡Brillando en pantalla ahora mismo!";
+      pill.textContent = "✦ ¡Tu estrella está brillando en el escenario ahora!";
       pill.classList.add("is-spotlight");
+      if (lastAlertedActiveId !== state.lastWishId) {
+        lastAlertedActiveId = state.lastWishId;
+        if (typeof navigator.vibrate === "function") navigator.vibrate([120, 60, 120]);
+        spawnSolarShockwave();
+      }
       return;
     }
 
+    const ORBIT_NAMES = {
+      gold: "Órbita Dorada",
+      purple: "Órbita Morada",
+      red: "Órbita Carmesí",
+      green: "Órbita Esmeralda",
+      cyan: "Órbita Calipso"
+    };
+    const orbitLabel = ORBIT_NAMES[state.color] || "Órbita Dorada";
+
     pill.classList.remove("is-spotlight");
     if (!myWish || myWish.status === "pending") {
-      pill.textContent = "En revisión de moderación...";
+      pill.textContent = `Pase Estelar · ${orbitLabel} (En revisión)`;
     } else if (myWish.status === "rejected") {
       pill.textContent = "No pudo mostrarse en pantalla";
     } else if (state.queueLength > 0) {
-      pill.textContent = `En cola · ${state.queueLength} en espera en pantalla`;
+      pill.textContent = `Pase Estelar · ${orbitLabel} · Cola #${state.queueLength}`;
     } else {
-      pill.textContent = "✦ Tu estrella ya brilla en la constelación";
+      pill.textContent = `✦ Pase Estelar · ${orbitLabel}`;
     }
   }
 

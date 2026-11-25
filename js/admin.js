@@ -24,6 +24,8 @@
   const els = {
     connectionBadge: document.getElementById("connectionBadge"),
     connectionLabel: document.getElementById("connectionLabel"),
+    cocktailSealedToggle: document.getElementById("cocktailSealedToggle"),
+    cocktailLabel: document.getElementById("cocktailLabel"),
     ttsToggle: document.getElementById("ttsToggle"),
     ttsLabel: document.getElementById("ttsLabel"),
     moderationModeToggle: document.getElementById("moderationModeToggle"),
@@ -35,6 +37,7 @@
     sendTestBtn: document.getElementById("sendTestBtn"),
     fireworksBtn: document.getElementById("fireworksBtn"),
     goldenTicketBtn: document.getElementById("goldenTicketBtn"),
+    revelationBtn: document.getElementById("revelationBtn"),
     grandFinaleBtn: document.getElementById("grandFinaleBtn"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     resetTreeBtn: document.getElementById("resetTreeBtn"),
@@ -139,12 +142,21 @@
       const ttsOn = Boolean(settings.ttsEnabled);
       els.ttsToggle.checked = ttsOn;
       els.ttsLabel.textContent = ttsOn ? "On" : "Off";
+
+      const sealedOn = Boolean(settings.cocktailSealed);
+      els.cocktailSealedToggle.checked = sealedOn;
+      els.cocktailLabel.textContent = sealedOn ? "On" : "Off";
     });
 
     window.NocheDeseosDB.subscribeWishes((wishes) => {
       allWishes = wishes;
       updateMetrics(wishes);
       renderWishes();
+    });
+
+    // Switch de Cóctel Sellado
+    els.cocktailSealedToggle.addEventListener("change", async (e) => {
+      await window.NocheDeseosDB.setCocktailSealed(e.target.checked);
     });
 
     // Switch de Voz (TTS)
@@ -225,6 +237,20 @@
           icon: "🎟",
           variant: "success"
         }
+      );
+    });
+
+    // Iniciar Revelación (Cena)
+    els.revelationBtn.addEventListener("click", async () => {
+      const approvedCount = allWishes.filter((w) => w.status === "approved").length;
+      if (approvedCount === 0) {
+        window.NDModal.alert("No hay estrellas aprobadas para revelar.", { title: "Sin estrellas", icon: "✨" });
+        return;
+      }
+      await window.NocheDeseosDB.triggerRevelation();
+      window.NDModal.alert(
+        `Se desbloquearon ${approvedCount} estrellas para proyectarse en secuencia sobre el muro de la cena.`,
+        { title: "¡Revelación Iniciada!", icon: "✨", variant: "success" }
       );
     });
 

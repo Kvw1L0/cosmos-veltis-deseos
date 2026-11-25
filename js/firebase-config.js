@@ -222,6 +222,7 @@ function containsBlockedWords(text) {
       moderationMode: "auto", // "auto" | "manual"
       fireworksThreshold: 10,
       ttsEnabled: false,
+      cocktailSealed: false,
       activeWishId: null,
       activeWishAuthor: null,
       queueLength: 0
@@ -234,7 +235,8 @@ function containsBlockedWords(text) {
       grandFinale: null,
       reaction: null,
       snowGust: 0,
-      goldenTicket: null
+      goldenTicket: null,
+      revelation: 0
     }
   };
 
@@ -258,7 +260,7 @@ function containsBlockedWords(text) {
 
     let lastCommandState = {
       fireworks: 0, highlightTs: 0, reset: 0, sparkTs: 0, finaleTs: 0,
-      reactionTs: 0, snowGust: 0, goldenTicketTs: 0
+      reactionTs: 0, snowGust: 0, goldenTicketTs: 0, revelation: 0
     };
 
     function readState() {
@@ -318,6 +320,10 @@ function containsBlockedWords(text) {
         lastCommandState.goldenTicketTs = cmds.goldenTicket.timestamp;
         commandListeners.forEach((cb) => cb({ type: "goldenTicket", wishId: cmds.goldenTicket.wishId, code: cmds.goldenTicket.code, timestamp: cmds.goldenTicket.timestamp }));
       }
+      if (cmds.revelation && cmds.revelation > lastCommandState.revelation) {
+        lastCommandState.revelation = cmds.revelation;
+        commandListeners.forEach((cb) => cb({ type: "revelation", timestamp: cmds.revelation }));
+      }
       if (cmds.reset && cmds.reset > lastCommandState.reset) {
         lastCommandState.reset = cmds.reset;
         commandListeners.forEach((cb) => cb({ type: "reset", timestamp: cmds.reset }));
@@ -333,7 +339,8 @@ function containsBlockedWords(text) {
       finaleTs: initial.commands.grandFinale ? initial.commands.grandFinale.timestamp : 0,
       reactionTs: initial.commands.reaction ? initial.commands.reaction.timestamp : 0,
       snowGust: initial.commands.snowGust || 0,
-      goldenTicketTs: initial.commands.goldenTicket ? initial.commands.goldenTicket.timestamp : 0
+      goldenTicketTs: initial.commands.goldenTicket ? initial.commands.goldenTicket.timestamp : 0,
+      revelation: initial.commands.revelation || 0
     };
     if (!localStorage.getItem(STORAGE_KEY)) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
@@ -426,6 +433,17 @@ function containsBlockedWords(text) {
         state.settings.ttsEnabled = Boolean(enabled);
         writeState(state);
       },
+      async setCocktailSealed(enabled) {
+        const state = readState();
+        state.settings.cocktailSealed = Boolean(enabled);
+        writeState(state);
+      },
+      async triggerRevelation() {
+        const state = readState();
+        state.settings.cocktailSealed = false;
+        state.commands.revelation = Date.now();
+        writeState(state, "command");
+      },
       async setActiveWish(wishId) {
         const state = readState();
         state.settings.activeWishId = wishId || null;
@@ -501,7 +519,8 @@ function containsBlockedWords(text) {
       finaleTs: Date.now(),
       reactionTs: Date.now(),
       snowGust: Date.now(),
-      goldenTicketTs: Date.now()
+      goldenTicketTs: Date.now(),
+      revelation: Date.now()
     };
 
     async function ensureInit() {
@@ -599,6 +618,10 @@ function containsBlockedWords(text) {
               commandBaseline.goldenTicketTs = cmds.goldenTicket.timestamp;
               cb({ type: "goldenTicket", wishId: cmds.goldenTicket.wishId, code: cmds.goldenTicket.code, timestamp: cmds.goldenTicket.timestamp });
             }
+            if (cmds.revelation && cmds.revelation > commandBaseline.revelation) {
+              commandBaseline.revelation = cmds.revelation;
+              cb({ type: "revelation", timestamp: cmds.revelation });
+            }
             if (cmds.reset && cmds.reset > commandBaseline.reset) {
               commandBaseline.reset = cmds.reset;
               cb({ type: "reset", timestamp: cmds.reset });
@@ -653,6 +676,15 @@ function containsBlockedWords(text) {
       async setTtsEnabled(enabled) {
         await ensureInit();
         await fbDb.update(fbDb.ref(db, "settings"), { ttsEnabled: Boolean(enabled) });
+      },
+      async setCocktailSealed(enabled) {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, "settings"), { cocktailSealed: Boolean(enabled) });
+      },
+      async triggerRevelation() {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, "settings"), { cocktailSealed: false });
+        await fbDb.update(fbDb.ref(db, "commands"), { revelation: Date.now() });
       },
       async setActiveWish(wishId) {
         await ensureInit();

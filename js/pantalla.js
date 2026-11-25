@@ -25,6 +25,11 @@
       this.enabled = false;
       this.ambientGain = null;
       this.ambientNodes = [];
+      this.analyser = null;
+      this.freqData = null;
+      this.seqTimer = null;
+      this.seqStep = 0;
+      this.colorCounts = { gold: 0, purple: 0, red: 0, green: 0, cyan: 0 };
       /*
        * AUDIOS PERSONALIZADOS OPCIONALES (assets/sfx/):
        * Si deseas usar archivos .mp3 reales en lugar de síntesis Web Audio API,
@@ -35,11 +40,28 @@
        */
     }
 
+    setColorCounts(counts) {
+      this.colorCounts = counts;
+    }
+
+    getAudioEnergy() {
+      if (!this.enabled || !this.analyser || !this.freqData) return 0;
+      this.analyser.getByteFrequencyData(this.freqData);
+      let sum = 0;
+      const bins = Math.min(12, this.freqData.length);
+      for (let i = 0; i < bins; i++) sum += this.freqData[i];
+      return Math.min(1, sum / (bins * 180));
+    }
+
     toggle() {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
           this.ctx = new AudioCtx();
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 64;
+          this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+          this.analyser.connect(this.ctx.destination);
         }
       }
       if (this.ctx && this.ctx.state === "suspended") {
@@ -48,8 +70,10 @@
       this.enabled = !this.enabled;
       if (this.enabled) {
         this.startAmbientPad();
+        this.startGenerativeSymphony();
       } else {
         this.stopAmbientPad();
+        this.stopGenerativeSymphony();
       }
       return this.enabled;
     }
@@ -59,13 +83,12 @@
       const now = this.ctx.currentTime;
       const master = this.ctx.createGain();
       master.gain.setValueAtTime(0.0001, now);
-      master.gain.exponentialRampToValueAtTime(0.045, now + 3.0);
+      master.gain.exponentialRampToValueAtTime(0.04, now + 3.0);
 
       const filter = this.ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(260, now);
+      filter.frequency.setValueAtTime(240, now);
 
-      // LFO sutil modulando el filtro para efecto espacial cinematográfico
       const lfo = this.ctx.createOscillator();
       const lfoGain = this.ctx.createGain();
       lfo.frequency.setValueAtTime(0.09, now);
@@ -76,9 +99,8 @@
       this.ambientNodes.push(lfo);
 
       filter.connect(master);
-      master.connect(this.ctx.destination);
+      master.connect(this.analyser || this.ctx.destination);
 
-      // Drone espacial profundo (D2, A2, E3, F#3 con leve desafinación orgánica)
       const voices = [
         { freq: 73.42, type: "sine" },
         { freq: 110.0, type: "triangle" },
@@ -94,6 +116,69 @@
         this.ambientNodes.push(osc);
       });
       this.ambientGain = master;
+    }
+
+    playTone(freq, { type = "sine", gainVal = 0.05, duration = 0.8 } = {}) {
+      if (!this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.analyser || this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    }
+
+    startGenerativeSymphony() {
+      if (this.seqTimer) return;
+      const HARP = [293.66, 349.23, 440.0, 523.25, 659.25, 880.0]; // D minor 9
+      const CRYSTAL = [587.33, 659.25, 880.0, 1174.66];
+      const STRINGS = [174.61, 220.0, 261.63];
+      const BASS = [73.42, 58.27, 49.0, 55.0];
+
+      this.seqTimer = setInterval(() => {
+        if (!this.enabled || !this.ctx) return;
+        const step = this.seqStep++;
+        const c = this.colorCounts;
+
+        // Amarillo: Arpegio celestial
+        if (c.gold > 0 || step % 4 === 0) {
+          const vol = Math.min(0.065, 0.018 + c.gold * 0.006);
+          this.playTone(HARP[step % HARP.length], { type: "triangle", gainVal: vol, duration: 0.9 });
+        }
+        // Calipso: Destellos cristalinos agudos
+        if (c.cyan > 0 && step % 2 === 1) {
+          const vol = Math.min(0.045, 0.015 + c.cyan * 0.005);
+          this.playTone(CRYSTAL[(step * 3) % CRYSTAL.length], { type: "sine", gainVal: vol, duration: 1.2 });
+        }
+        // Morado: Cuerdas cálidas cada 4 tiempos
+        if (c.purple > 0 && step % 4 === 0) {
+          const vol = Math.min(0.04, 0.015 + c.purple * 0.005);
+          this.playTone(STRINGS[(step / 4) % STRINGS.length], { type: "sine", gainVal: vol, duration: 1.8 });
+        }
+        // Verde: Bajo armónico cada 4 tiempos
+        if (c.green > 0 && step % 4 === 0) {
+          const vol = Math.min(0.08, 0.03 + c.green * 0.008);
+          this.playTone(BASS[(step / 4) % BASS.length], { type: "triangle", gainVal: vol, duration: 1.5 });
+        }
+        // Rojo: Pulso rítmico suave cada 2 tiempos
+        if (c.red > 0 && step % 2 === 0) {
+          const vol = Math.min(0.09, 0.035 + c.red * 0.008);
+          this.playTone(146.83, { type: "sine", gainVal: vol, duration: 0.25 });
+        }
+      }, 440);
+    }
+
+    stopGenerativeSymphony() {
+      if (this.seqTimer) {
+        clearInterval(this.seqTimer);
+        this.seqTimer = null;
+      }
     }
 
     stopAmbientPad() {
@@ -226,12 +311,15 @@
   let fireworksThreshold = 10;
   let lastFireworksMilestone = 0;
   let ttsEnabled = false;
+  let cocktailSealed = false;
   let skyFlashAlpha = 0;
   let treePulseBoost = 0;
   let finaleSpinBoost = 0;
   let snowGustBoost = 0;
   let warpBoost = 0;
   let finaleImplode = 0;
+  let veltisMorph = 0;
+  let audioEnergy = 0;
   let lastProjectedOrbs = [];
 
   // --------------------------------------------------------------------------
@@ -291,27 +379,69 @@
       });
     }
 
-    // Estrellas guía doradas alrededor del Sol (sin partículas multicolores)
+    // Brazos espirales de la Galaxia Hilos de Oro (sin partículas multicolores)
     treeParticles.length = 0;
-    const TOTAL_GUIDE_STARS = 280;
+    const TOTAL_GUIDE_STARS = 520;
+    const ARMS = 3;
     const GOLDEN_SPARKS = [
-      "255, 244, 204", // Destello champagne
-      "255, 217, 125", // Oro cálido
+      "255, 248, 225", // Blanco estelar
+      "255, 224, 140", // Oro luminoso
       "245, 184, 46",  // Hilo de oro
-      "214, 138, 22"   // Ámbar profundo
+      "214, 138, 22"   // Ámbar galáctico
     ];
     for (let i = 0; i < TOTAL_GUIDE_STARS; i++) {
-      const goldenAngle = 2.399963229728653;
-      const ringProgress = i / TOTAL_GUIDE_STARS;
+      const arm = i % ARMS;
+      const distFactor = Math.pow((i / TOTAL_GUIDE_STARS), 0.75);
+      const radiusFactor = 0.08 + distFactor * 0.96;
+      const spiralTwist = radiusFactor * 3.6;
+      const scatter = (Math.random() - 0.5) * (0.45 + radiusFactor * 0.55);
+      const theta = (arm / ARMS) * Math.PI * 2 + spiralTwist + scatter;
       treeParticles.push({
-        theta: i * goldenAngle,
-        phi: (Math.random() - 0.5) * 1.15,
-        radiusFactor: 0.25 + Math.pow(ringProgress, 0.72) * 0.82,
-        size: 1.0 + Math.random() * 1.8,
+        theta,
+        phi: (Math.random() - 0.5) * 0.35,
+        radiusFactor,
+        size: 0.9 + Math.random() * 1.9,
         color: GOLDEN_SPARKS[i % GOLDEN_SPARKS.length],
         twinkleOffset: Math.random() * Math.PI * 2
       });
     }
+  }
+
+  function getVeltisTargetPoint(idx, total) {
+    const { centerX, centerY, maxRadius } = getTreeGeometry();
+    const scale = Math.min(maxRadius * 0.72, H * 0.34);
+    const t = (idx % Math.max(1, total)) / Math.max(1, total);
+    // 60% en el triángulo invertido exterior, 40% en la V interior
+    let vx = 0;
+    let vy = 0;
+    if (t < 0.6) {
+      const p = t / 0.6;
+      if (p < 0.333) {
+        const s = p / 0.333;
+        vx = -1 + s * 2;
+        vy = -0.82;
+      } else if (p < 0.666) {
+        const s = (p - 0.333) / 0.333;
+        vx = 1 - s;
+        vy = -0.82 + s * 1.72;
+      } else {
+        const s = (p - 0.666) / 0.334;
+        vx = -s;
+        vy = 0.9 - s * 1.72;
+      }
+    } else {
+      const p = (t - 0.6) / 0.4;
+      if (p < 0.5) {
+        const s = p / 0.5;
+        vx = -0.45 + s * 0.45;
+        vy = -0.38 + s * 0.78;
+      } else {
+        const s = (p - 0.5) / 0.5;
+        vx = s * 0.45;
+        vy = 0.4 - s * 0.78;
+      }
+    }
+    return { x: centerX + vx * scale, y: centerY + vy * scale, depth: 0.6 };
   }
 
   function getTreeGeometry() {
@@ -471,25 +601,40 @@
   }
 
   function triggerGrandFinaleSequence(customMessage) {
-    finaleSpinBoost = 0.045;
-    // Fase 1: Implosión gravitacional hacia el Sol de plasma (1.4s) -> Fase 2: Supernova
-    const implodeState = { val: 0 };
-    gsap.to(implodeState, {
-      val: 0.85,
-      duration: 1.4,
-      ease: "power2.in",
+    finaleSpinBoost = 0.035;
+    // Fase 1: Todas las estrellas forman el isotipo V de Veltis -> Implosión -> Supernova
+    const morphState = { val: 0 };
+    gsap.to(morphState, {
+      val: 1,
+      duration: 1.6,
+      ease: "power2.inOut",
       onUpdate: () => {
-        finaleImplode = implodeState.val;
-        treePulseBoost = implodeState.val * 0.9;
+        veltisMorph = morphState.val;
+        treePulseBoost = morphState.val * 0.6;
       },
       onComplete: () => {
-        finaleImplode = 0;
-        treePulseBoost = 1.6;
-        skyFlashAlpha = 0.45;
-        warpBoost = 1.4;
-        const { centerX, centerY } = getTreeGeometry();
-        spawnBurst(centerX, centerY, "255, 217, 125", 120);
-        launchFireworksSequence(24, "✦ ¡GRAN FINAL · HILOS DE ORO! ✦");
+        setTimeout(() => {
+          const implodeState = { val: 0 };
+          gsap.to(implodeState, {
+            val: 0.88,
+            duration: 1.1,
+            ease: "power2.in",
+            onUpdate: () => {
+              finaleImplode = implodeState.val;
+              treePulseBoost = 0.6 + implodeState.val * 0.6;
+            },
+            onComplete: () => {
+              veltisMorph = 0;
+              finaleImplode = 0;
+              treePulseBoost = 1.6;
+              skyFlashAlpha = 0.45;
+              warpBoost = 1.4;
+              const { centerX, centerY } = getTreeGeometry();
+              spawnBurst(centerX, centerY, "255, 217, 125", 130);
+              launchFireworksSequence(24, "✦ ¡GRAN FINAL · VELTIS HILOS DE ORO! ✦");
+            }
+          });
+        }, 1800);
       }
     });
 
@@ -753,9 +898,12 @@
       ctx.stroke();
     }
 
-    // Órbitas elípticas doradas inclinadas (KV Hilos de Oro)
+    // Energía audio-reactiva en tiempo real (o pulso suave si el audio está en mute)
+    audioEnergy = sound.enabled ? sound.getAudioEnergy() : (Math.sin(frameTick * 0.04) + 1) * 0.14;
+
+    // Órbitas elípticas doradas inclinadas audio-reactivas (KV Hilos de Oro)
     const { centerY: cY, maxRadius: mR } = getTreeGeometry();
-    const orbitScale = 1 - finaleImplode;
+    const orbitScale = (1 - finaleImplode) * (1 + audioEnergy * 0.045);
     const orbitConfigs = [
       { rx: mR * 1.05 * orbitScale, ry: mR * 0.34 * orbitScale, rot: -0.22 + Math.sin(frameTick * 0.004) * 0.04, alpha: 0.24 },
       { rx: mR * 0.82 * orbitScale, ry: mR * 0.26 * orbitScale, rot: 0.28 - Math.sin(frameTick * 0.003) * 0.04, alpha: 0.18 },
@@ -767,29 +915,48 @@
       ctx.rotate(orb.rot);
       ctx.beginPath();
       ctx.ellipse(0, 0, orb.rx, orb.ry, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(245, 184, 46, ${orb.alpha + treePulseBoost * 0.12})`;
-      ctx.lineWidth = 1.15;
+      ctx.strokeStyle = `rgba(245, 184, 46, ${orb.alpha + treePulseBoost * 0.12 + audioEnergy * 0.16})`;
+      ctx.lineWidth = 1.15 + audioEnergy * 1.2;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Estrellas guía y polvo cósmico de la constelación
-    for (const p of treeParticles) {
-      const proj = projectConstellationPoint(p.theta, p.phi, p.radiusFactor, treeRotation);
+    // Estrellas guía de los brazos espirales (con morph hacia el isotipo Veltis en Gran Final)
+    const totalGuide = treeParticles.length;
+    for (let idx = 0; idx < totalGuide; idx++) {
+      const p = treeParticles[idx];
+      let proj = projectConstellationPoint(p.theta, p.phi, p.radiusFactor, treeRotation);
+      if (veltisMorph > 0.005) {
+        const vt = getVeltisTargetPoint(idx, totalGuide);
+        proj = {
+          x: proj.x + (vt.x - proj.x) * veltisMorph,
+          y: proj.y + (vt.y - proj.y) * veltisMorph,
+          depth: proj.depth + (vt.depth - proj.depth) * veltisMorph
+        };
+      }
       const depthScale = 0.72 + (proj.depth + 1) * 0.22;
       const twinkle = 0.4 + (Math.sin(frameTick * 0.045 + p.twinkleOffset) + 1) * 0.3;
-      const alpha = Math.min(1, twinkle * depthScale + treePulseBoost * 0.25);
+      const alpha = Math.min(1, twinkle * depthScale + treePulseBoost * 0.25 + audioEnergy * 0.18);
 
       ctx.beginPath();
-      ctx.arc(proj.x, proj.y, p.size * depthScale, 0, Math.PI * 2);
+      ctx.arc(proj.x, proj.y, p.size * depthScale * (1 + audioEnergy * 0.25), 0, Math.PI * 2);
       ctx.fillStyle = `rgba(${p.color}, ${alpha})`;
       ctx.fill();
     }
 
     // Proyectar estrellas de deseos aprobados y tejer Hilos de Oro entre ellas
-    const projectedOrbs = approvedWishes.map((wish) => {
+    const totalWishes = approvedWishes.length;
+    const projectedOrbs = approvedWishes.map((wish, idx) => {
       const pos = getOrAssignOrnamentPos(wish.id);
-      const proj = projectConstellationPoint(pos.theta, pos.phi, pos.radiusFactor, treeRotation);
+      let proj = projectConstellationPoint(pos.theta, pos.phi, pos.radiusFactor, treeRotation);
+      if (veltisMorph > 0.005) {
+        const vt = getVeltisTargetPoint(idx, totalWishes);
+        proj = {
+          x: proj.x + (vt.x - proj.x) * veltisMorph,
+          y: proj.y + (vt.y - proj.y) * veltisMorph,
+          depth: proj.depth + (vt.depth - proj.depth) * veltisMorph
+        };
+      }
       return { wish, proj };
     });
     lastProjectedOrbs = projectedOrbs;
@@ -880,81 +1047,21 @@
       ctx.fill();
     }
 
-    // Sol Central de Plasma ("Estrella de Origen")
-    const wishScale = 1 + Math.min(0.65, approvedWishes.length * 0.015);
-    const starPulse = (1 + Math.sin(frameTick * 0.04) * 0.06 + treePulseBoost * 0.18) * wishScale;
-    const sunRadius = 38 * starPulse;
+    // Núcleo Galáctico Espiral (sin sol; nebulosa luminosa audio-reactiva)
+    const wishScale = 1 + Math.min(0.55, approvedWishes.length * 0.012);
+    const corePulse = (1 + audioEnergy * 0.32 + treePulseBoost * 0.2) * wishScale * (1 - veltisMorph * 0.45);
+    const coreRadius = 92 * corePulse;
 
-    // Corona atmosférica de plasma
-    const outerCorona = ctx.createRadialGradient(centerX, cY, sunRadius * 0.4, centerX, cY, sunRadius * 4.5);
-    outerCorona.addColorStop(0, "rgba(255, 245, 200, 0.96)");
-    outerCorona.addColorStop(0.2, "rgba(255, 196, 64, 0.72)");
-    outerCorona.addColorStop(0.45, "rgba(245, 108, 22, 0.36)");
-    outerCorona.addColorStop(0.75, "rgba(194, 65, 12, 0.12)");
-    outerCorona.addColorStop(1, "rgba(194, 65, 12, 0)");
-    ctx.fillStyle = outerCorona;
+    const galaxyCore = ctx.createRadialGradient(centerX, cY, 2, centerX, cY, coreRadius);
+    galaxyCore.addColorStop(0, "rgba(255, 252, 240, 0.85)");
+    galaxyCore.addColorStop(0.18, "rgba(255, 224, 140, 0.42)");
+    galaxyCore.addColorStop(0.45, "rgba(245, 184, 46, 0.14)");
+    galaxyCore.addColorStop(0.75, "rgba(168, 85, 247, 0.05)");
+    galaxyCore.addColorStop(1, "rgba(4, 4, 5, 0)");
+    ctx.fillStyle = galaxyCore;
     ctx.beginPath();
-    ctx.arc(centerX, cY, sunRadius * 4.5, 0, Math.PI * 2);
+    ctx.arc(centerX, cY, coreRadius, 0, Math.PI * 2);
     ctx.fill();
-
-    // Prominencias y arcos de plasma alrededor del limbo solar
-    ctx.save();
-    ctx.translate(centerX, cY);
-    for (let p = 0; p < 6; p++) {
-      const baseAngle = (p / 6) * Math.PI * 2 + frameTick * (p % 2 === 0 ? 0.005 : -0.004);
-      const loopScale = 1 + Math.sin(frameTick * 0.06 + p * 1.4) * 0.25;
-      const a1 = baseAngle - 0.24;
-      const a2 = baseAngle + 0.24;
-      const peakR = sunRadius * (1.35 + 0.28 * loopScale);
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a1) * sunRadius * 0.92, Math.sin(a1) * sunRadius * 0.92);
-      ctx.quadraticCurveTo(
-        Math.cos(baseAngle) * peakR,
-        Math.sin(baseAngle) * peakR,
-        Math.cos(a2) * sunRadius * 0.92,
-        Math.sin(a2) * sunRadius * 0.92
-      );
-      ctx.strokeStyle = `rgba(255, 158, 44, ${0.42 + 0.2 * loopScale})`;
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // Disco solar con celdas de convección y plasma en ebullición
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(centerX, cY, sunRadius, 0, Math.PI * 2);
-    ctx.clip();
-
-    const baseSun = ctx.createRadialGradient(centerX, cY, 2, centerX, cY, sunRadius);
-    baseSun.addColorStop(0, "#FFFBEB");
-    baseSun.addColorStop(0.48, "#FBBF24");
-    baseSun.addColorStop(0.82, "#EA580C");
-    baseSun.addColorStop(1, "#9A3412");
-    ctx.fillStyle = baseSun;
-    ctx.fillRect(centerX - sunRadius, cY - sunRadius, sunRadius * 2, sunRadius * 2);
-
-    // Celdas turbulentas de plasma
-    for (let c = 0; c < 14; c++) {
-      const ang = (c / 14) * Math.PI * 2 + frameTick * 0.012 * (c % 2 === 0 ? 1 : -1);
-      const dist = sunRadius * (0.2 + ((c * 0.37) % 0.65));
-      const px = centerX + Math.cos(ang + Math.sin(frameTick * 0.02 + c) * 0.4) * dist;
-      const py = cY + Math.sin(ang + Math.cos(frameTick * 0.02 + c) * 0.4) * dist;
-      const cellR = sunRadius * (0.24 + (c % 3) * 0.09);
-      const cellGrad = ctx.createRadialGradient(px, py, 1, px, py, cellR);
-      if (c % 3 === 0) {
-        cellGrad.addColorStop(0, "rgba(255, 255, 240, 0.72)");
-        cellGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
-      } else {
-        cellGrad.addColorStop(0, "rgba(234, 88, 12, 0.58)");
-        cellGrad.addColorStop(1, "rgba(154, 52, 18, 0)");
-      }
-      ctx.fillStyle = cellGrad;
-      ctx.beginPath();
-      ctx.arc(px, py, cellR, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
 
     // Chispas ascendentes de aplauso móvil
     for (let i = risingSparks.length - 1; i >= 0; i--) {
@@ -1159,6 +1266,12 @@
 
     sound.playChime();
     launchCometForWish(item.wish, () => {
+      if (item.sealedOnly || cocktailSealed) {
+        activeSpotlight = null;
+        lastActivityTime = Date.now();
+        processNextInQueue();
+        return;
+      }
       showSpotlightCard(item.wish, {
         isIdle: item.isIdle,
         badgeLabel: item.badgeLabel || "Nuevo Deseo"
@@ -1194,15 +1307,17 @@
     if (els.thermoPercent) els.thermoPercent.textContent = `${progress}%`;
     if (els.thermoNextText) els.thermoNextText.textContent = `Próximos fuegos: ${nextGoal} estrellas`;
 
+    const counts = { gold: 0, purple: 0, red: 0, green: 0, cyan: 0 };
+    approvedWishes.forEach((w) => {
+      const key = w.color === "emerald" ? "cyan" : (counts[w.color] !== undefined ? w.color : "gold");
+      counts[key] += 1;
+    });
+    sound.setColorCounts(counts);
+
     if (els.colorBreakdownBar) {
       if (totalCount === 0) {
         els.colorBreakdownBar.innerHTML = "";
       } else {
-        const counts = { gold: 0, purple: 0, red: 0, green: 0, cyan: 0 };
-        approvedWishes.forEach((w) => {
-          const key = w.color === "emerald" ? "cyan" : (counts[w.color] !== undefined ? w.color : "gold");
-          counts[key] += 1;
-        });
         els.colorBreakdownBar.innerHTML = Object.entries(counts)
           .filter(([, count]) => count > 0)
           .map(([key, count]) => {
@@ -1284,6 +1399,7 @@
       if (settings) {
         if (settings.fireworksThreshold) fireworksThreshold = settings.fireworksThreshold;
         ttsEnabled = Boolean(settings.ttsEnabled);
+        cocktailSealed = Boolean(settings.cocktailSealed);
       }
     });
 
@@ -1306,7 +1422,7 @@
       newlyApproved.forEach((w) => {
         knownApprovedIds.add(w.id);
         getOrAssignOrnamentPos(w.id);
-        wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Nuevo Deseo" });
+        wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Nuevo Deseo", sealedOnly: cocktailSealed });
       });
 
       updateThermometer(approvedWishes.length);
@@ -1382,6 +1498,14 @@
       } else if (cmd.type === "goldenTicket" && cmd.wishId) {
         const winnerWish = approvedWishes.find((w) => w.id === cmd.wishId);
         if (winnerWish) triggerGoldenTicketSequence(winnerWish, cmd.code);
+      } else if (cmd.type === "revelation") {
+        cocktailSealed = false;
+        showMilestoneBanner("✨ ¡Revelación de Estrellas 2027! ✨", 4500);
+        wishQueue.length = 0;
+        approvedWishes.forEach((w) => {
+          wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Estrella Revelada", sealedOnly: false });
+        });
+        processNextInQueue();
       } else if (cmd.type === "grandFinale") {
         triggerGrandFinaleSequence(cmd.message);
       } else if (cmd.type === "highlight" && cmd.wishId) {
