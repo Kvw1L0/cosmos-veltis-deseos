@@ -222,7 +222,7 @@ function containsBlockedWords(text) {
       moderationMode: "auto", // "auto" | "manual"
       fireworksThreshold: 10,
       ttsEnabled: false,
-      cocktailSealed: false,
+      cocktailSealed: true,
       activeWishId: null,
       activeWishAuthor: null,
       queueLength: 0
@@ -495,6 +495,7 @@ function containsBlockedWords(text) {
         const state = readState();
         state.wishes = {};
         state.settings.activeWishId = null;
+        state.settings.cocktailSealed = true;
         state.commands.reset = Date.now();
         writeState(state, "reset");
       }
@@ -739,7 +740,7 @@ function containsBlockedWords(text) {
       async resetAll() {
         await ensureInit();
         await fbDb.set(fbDb.ref(db, "wishes"), null);
-        await fbDb.update(fbDb.ref(db, "settings"), { activeWishId: null });
+        await fbDb.update(fbDb.ref(db, "settings"), { activeWishId: null, cocktailSealed: true });
         await fbDb.update(fbDb.ref(db, "commands"), { reset: Date.now() });
       }
     };

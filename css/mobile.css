@@ -36,7 +36,8 @@ body.mobile-body {
 .mobile-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  padding-top: 6px;
   gap: 10px;
   flex-shrink: 0;
 }
@@ -105,15 +106,17 @@ body.mobile-body {
 
 .step-heading {
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.4rem;
   line-height: 1.25;
   color: var(--text-warm);
+  text-align: center;
 }
 
 .step-subtitle {
   font-size: 0.92rem;
   line-height: 1.45;
   color: var(--text-muted);
+  text-align: center;
 }
 
 /* Form Controls */
@@ -271,11 +274,11 @@ body.mobile-body {
   text-decoration: underline;
 }
 
-/* Color Selector (5 colores cósmicos) */
+/* Color Selector (6 colores cósmicos) */
 .color-picker {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
 }
 
 .color-option {
@@ -283,13 +286,13 @@ body.mobile-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 8px 2px;
+  gap: 4px;
+  padding: 10px 4px;
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.04);
   border: 1.5px solid rgba(255, 255, 255, 0.12);
   color: var(--text-muted);
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -314,6 +317,7 @@ body.mobile-body {
 .color-swatch.red { background: radial-gradient(circle at 30% 30%, #FFA8B0, #E63946 55%, #8B111C); color: #E63946; }
 .color-swatch.green { background: radial-gradient(circle at 30% 30%, #BBF7D0, #22C55E 55%, #14532D); color: #22C55E; }
 .color-swatch.cyan { background: radial-gradient(circle at 30% 30%, #CCFBF1, #00D4FF 55%, #0E7490); color: #00D4FF; }
+.color-swatch.emerald { background: radial-gradient(circle at 30% 30%, #D1FAE5, #2EC4B6 55%, #0F766E); color: #2EC4B6; }
 
 .color-option.is-selected {
   border-color: var(--gold);
@@ -475,10 +479,14 @@ body.mobile-body {
   box-shadow: 0 0 42px rgba(34, 197, 94, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
 }
 
-.ornament-sphere.theme-cyan,
-.ornament-sphere.theme-emerald {
+.ornament-sphere.theme-cyan {
   background: radial-gradient(circle at 30% 26%, rgba(220, 252, 255, 0.95) 0%, #00D4FF 30%, #0891B2 74%, #083344 100%);
   box-shadow: 0 0 42px rgba(0, 212, 255, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ornament-sphere.theme-emerald {
+  background: radial-gradient(circle at 30% 26%, rgba(215, 255, 245, 0.95) 0%, #2EC4B6 30%, #0F766E 74%, #042F2E 100%);
+  box-shadow: 0 0 42px rgba(46, 196, 182, 0.65), inset -12px -18px 30px rgba(0, 0, 0, 0.45);
 }
 
 .ornament-preview-text {

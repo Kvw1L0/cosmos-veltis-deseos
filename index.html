@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Hilos de Oro · Un mensaje para 2027</title>
+  <title>Constelación de Deseos</title>
   <link rel="stylesheet" href="css/shared.css" />
   <link rel="stylesheet" href="css/mobile.css" />
 </head>
@@ -17,22 +17,14 @@
           <path d="M4 4H60L32 52L4 4Z" stroke="#F5B82E" stroke-width="4"/>
           <path d="M21 15L32 35L43 15" stroke="#F5B82E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <h1>HILOS <span>DE ORO</span></h1>
-      </div>
-      <div id="connectionBadge" class="mode-badge">
-        <span class="dot"></span>
-        <span id="connectionLabel">Conectando...</span>
+        <h1>CONSTELACIÓN <span>DE DESEOS</span></h1>
       </div>
     </header>
 
     <section class="steps-stage">
       <!-- PASO 1: Identificación -->
       <article id="step1" class="step-card glass-panel">
-        <span class="step-eyebrow">Deseos 2027 · Paso 1 de 3</span>
-        <h2 class="step-heading">Cada persona es un hilo de oro</h2>
-        <p class="step-subtitle">
-          Tu nombre o equipo brillará como una estrella en la gran constelación del escenario.
-        </p>
+        <h2 class="step-heading">Tu estrella en la constelación</h2>
         <div class="field-group">
           <label class="field-label" for="authorInput">Nombre o Equipo</label>
           <input
@@ -40,7 +32,7 @@
             class="text-input"
             type="text"
             maxlength="36"
-            placeholder="Ej: Camila López o Equipo Faena"
+            placeholder="Escribe tu nombre"
             autocomplete="name"
           />
         </div>
@@ -52,29 +44,23 @@
       <!-- PASO 2: Creación del Deseo -->
       <article id="step2" class="step-card glass-panel is-hidden">
         <div class="author-bar">
-          <span>De: <strong id="authorDisplay"></strong></span>
+          <span><strong id="authorDisplay"></strong></span>
           <button id="editAuthorBtn" class="link-btn" type="button">Cambiar</button>
         </div>
 
-        <span class="step-eyebrow">Deseos 2027 · Paso 2 de 3</span>
-        <h2 class="step-heading">Un mensaje para 2027</h2>
+        <h2 class="step-heading">Tu deseo</h2>
 
         <div class="field-group">
           <div class="field-label">
-            <label for="wishInput">¿Qué te dirías a ti mismo en 2027?</label>
+            <label for="wishInput">Mensaje</label>
             <span id="charCounter" class="char-counter">0 / 140</span>
-          </div>
-          <div class="inspiration-chips" id="inspirationChips">
-            <button type="button" class="chip-btn" data-template="En 2027 quiero seguir tejiendo vínculos reales y dando lo mejor en cada desafío.">✦ Propósito 2027</button>
-            <button type="button" class="chip-btn" data-template="Gracias por construir juntos cada logro. ¡Porque lo que hacemos importa!">🚀 Orgullo Veltis</button>
-            <button type="button" class="chip-btn" data-template="Que el 2027 nos encuentre unidos, con salud y nuevos sueños por cumplir.">✨ Volver al origen</button>
           </div>
           <div class="textarea-wrap">
             <textarea
               id="wishInput"
               class="wish-textarea"
               maxlength="140"
-              placeholder="Escribe aquí tu mensaje para 2027..."
+              placeholder="Escribe tu deseo..."
             ></textarea>
             <button
               id="micBtn"
@@ -94,79 +80,54 @@
         </div>
 
         <div class="field-group">
-          <span class="field-label">Elige el brillo y propósito de tu estrella</span>
+          <span class="field-label">Color de tu estrella</span>
           <div class="color-picker" id="colorPicker">
             <button type="button" class="color-option is-selected" data-color="gold">
               <span class="color-swatch gold"></span>
-              <span>Amarillo</span>
-              <small class="color-meaning">Propósito</small>
+              <span>Dorado</span>
             </button>
             <button type="button" class="color-option" data-color="purple">
               <span class="color-swatch purple"></span>
               <span>Morado</span>
-              <small class="color-meaning">Inspiración</small>
             </button>
             <button type="button" class="color-option" data-color="red">
               <span class="color-swatch red"></span>
               <span>Rojo</span>
-              <small class="color-meaning">Pasión</small>
             </button>
             <button type="button" class="color-option" data-color="green">
               <span class="color-swatch green"></span>
               <span>Verde</span>
-              <small class="color-meaning">Cuidado</small>
             </button>
             <button type="button" class="color-option" data-color="cyan">
               <span class="color-swatch cyan"></span>
               <span>Calipso</span>
-              <small class="color-meaning">Innovación</small>
+            </button>
+            <button type="button" class="color-option" data-color="emerald">
+              <span class="color-swatch emerald"></span>
+              <span>Esmeralda</span>
             </button>
           </div>
         </div>
 
-        <div class="field-group">
-          <span class="field-label">Símbolo de tu estrella</span>
-          <div class="symbol-picker" id="symbolPicker">
-            <button type="button" class="symbol-option is-selected" data-symbol="✦" aria-label="Estrella">✦</button>
-            <button type="button" class="symbol-option" data-symbol="♥" aria-label="Corazón">♥</button>
-            <button type="button" class="symbol-option" data-symbol="❄" aria-label="Copo de nieve">❄</button>
-            <button type="button" class="symbol-option" data-symbol="🥂" aria-label="Brindis">🥂</button>
-          </div>
-        </div>
-
-        <div class="selfie-row">
-          <div class="selfie-preview-wrap">
-            <img id="selfieThumb" class="selfie-thumb is-hidden" alt="Tu selfie" />
-            <span id="selfieStatusText">Selfie en tu estrella (opcional)</span>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <input id="selfieInput" type="file" accept="image/*" capture="user" hidden />
-            <button id="addSelfieBtn" type="button" class="chip-btn">📷 Selfie</button>
-            <button id="clearSelfieBtn" type="button" class="chip-btn is-hidden">✕</button>
-          </div>
-        </div>
-
         <button id="prepareWishBtn" class="btn btn-gold" type="button">
-          Preparar Deseo ✦
+          Preparar estrella ✦
         </button>
       </article>
 
-      <!-- PASO 3: Mecánica de Lanzamiento (Swipe Up o Soplar) -->
+      <!-- PASO 3: Mecánica de Lanzamiento (Swipe Up) -->
       <article id="step3" class="step-card glass-panel launch-stage is-hidden">
         <div class="swipe-cue">
           <div class="swipe-arrows" aria-hidden="true">
             <span>▲</span>
             <span>▲</span>
           </div>
-          <span>Desliza hacia arriba o sopla para encender tu estrella</span>
+          <span>Desliza hacia arriba para lanzar</span>
         </div>
 
         <div id="launchTrack" class="launch-track">
           <div class="launch-aura" aria-hidden="true"></div>
           <div id="ornamentSphere" class="ornament-sphere theme-gold" role="button" tabindex="0" aria-label="Desliza hacia arriba para lanzar tu deseo">
             <div class="ornament-cap" aria-hidden="true"></div>
-            <img id="ornamentAvatar" class="ornament-avatar is-hidden" alt="" />
-            <span id="ornamentSymbol" class="ornament-symbol">✦</span>
             <p id="spherePreviewText" class="ornament-preview-text"></p>
           </div>
         </div>
@@ -175,53 +136,24 @@
           <button id="backToEditBtn" class="btn btn-ghost" type="button">
             ← Editar
           </button>
-          <button id="blowToLaunchBtn" class="btn btn-emerald blow-btn" type="button">
-            🌬 Soplar para lanzar
-          </button>
         </div>
       </article>
 
-      <!-- PASO 4: Confirmación Mágica + Interacción en Vivo -->
+      <!-- PASO 4: Confirmación -->
       <article id="step4" class="step-card glass-panel is-hidden" style="text-align: center;">
         <div class="success-icon">✦</div>
-        <h2 class="step-heading">¡Estrella lanzada al cielo!</h2>
-        <div id="liveStatusPill" class="live-status-pill">En camino a la constelación...</div>
+        <h2 class="step-heading">¡Deseo guardado!</h2>
         <p id="confirmationMsg" class="step-subtitle">
-          Tu estrella de luz ya va camino a la constelación. ¡Mira la pantalla!
+          Tu estrella se revelará en la constelación durante la cena.
         </p>
 
-        <!-- Reacciones en vivo al deseo actualmente proyectado -->
-        <div id="stageReactionsBox" class="stage-reactions-box is-hidden">
-          <span class="stage-reactions-label">En pantalla ahora: <strong id="stageActiveAuthor"></strong></span>
-          <div class="reaction-btns" id="reactionBtns">
-            <button type="button" class="reaction-btn" data-emoji="♥" aria-label="Reaccionar con corazón">♥</button>
-            <button type="button" class="reaction-btn" data-emoji="👏" aria-label="Reaccionar con aplauso">👏</button>
-            <button type="button" class="reaction-btn" data-emoji="✦" aria-label="Reaccionar con estrella">✦</button>
-          </div>
-        </div>
-
         <div class="step4-actions">
-          <div class="step4-row">
-            <button id="sendSparkBtn" class="btn btn-emerald" type="button">
-              ✨ Chispa
-            </button>
-            <button id="shakeSnowBtn" class="btn btn-ghost" type="button">
-              ⚡ Pulso Solar
-            </button>
-          </div>
-          <button id="downloadPostcardBtn" class="btn btn-ghost" type="button">
-            📸 Descargar mi Postal (Stories)
-          </button>
           <button id="sendAnotherBtn" class="btn btn-gold" type="button">
-            Enviar otro deseo ✦
+            Ingresar otro deseo ✦
           </button>
         </div>
       </article>
     </section>
-
-    <footer class="mobile-footer">
-      Cada persona es un hilo de oro · Lo que haces importa
-    </footer>
   </main>
 
   <!-- Lightshow Sincronizado (Gran Final) -->

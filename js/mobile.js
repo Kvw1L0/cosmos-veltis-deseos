@@ -338,6 +338,7 @@
     if (!state.lastWishId || state.currentStep !== 4) return;
     const myWish = state.myWish;
     const pill = els.liveStatusPill;
+    if (!pill) return;
 
     if (state.activeWishId && state.activeWishId === state.lastWishId) {
       pill.textContent = "✦ ¡Tu estrella está brillando en el escenario ahora!";
@@ -509,11 +510,13 @@
     initMobileSnow();
 
     const { isDemoMode } = await window.NocheDeseosDB.init();
-    if (isDemoMode) {
-      els.connectionLabel.textContent = "Modo Demo";
-    } else {
-      els.connectionBadge.classList.add("is-live");
-      els.connectionLabel.textContent = "En Vivo";
+    if (els.connectionBadge && els.connectionLabel) {
+      if (isDemoMode) {
+        els.connectionLabel.textContent = "Modo Demo";
+      } else {
+        els.connectionBadge.classList.add("is-live");
+        els.connectionLabel.textContent = "Conectado";
+      }
     }
 
     window.NocheDeseosDB.subscribeSettings((settings) => {
@@ -607,51 +610,57 @@
       state.color = btn.dataset.color || "gold";
     });
 
-    // Selector de símbolo
-    els.symbolPicker.addEventListener("click", (e) => {
-      const btn = e.target.closest(".symbol-option");
-      if (!btn) return;
-      els.symbolPicker.querySelectorAll(".symbol-option").forEach((b) => b.classList.remove("is-selected"));
-      btn.classList.add("is-selected");
-      state.symbol = btn.dataset.symbol || "✦";
-    });
-
-    // Selfie opcional dentro de la esfera (comprimida a 140x140 JPEG)
-    function clearSelfie() {
-      state.avatar = null;
-      els.selfieInput.value = "";
-      els.selfieThumb.classList.add("is-hidden");
-      els.clearSelfieBtn.classList.add("is-hidden");
-      els.selfieStatusText.textContent = "Selfie en la esfera (opcional)";
+    // Selector de símbolo (si existe)
+    if (els.symbolPicker) {
+      els.symbolPicker.addEventListener("click", (e) => {
+        const btn = e.target.closest(".symbol-option");
+        if (!btn) return;
+        els.symbolPicker.querySelectorAll(".symbol-option").forEach((b) => b.classList.remove("is-selected"));
+        btn.classList.add("is-selected");
+        state.symbol = btn.dataset.symbol || "✦";
+      });
     }
 
-    els.addSelfieBtn.addEventListener("click", () => els.selfieInput.click());
-    els.clearSelfieBtn.addEventListener("click", clearSelfie);
-    els.selfieInput.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement("canvas");
-          c.width = 140;
-          c.height = 140;
-          const g = c.getContext("2d");
-          const minSide = Math.min(img.width, img.height);
-          const sx = (img.width - minSide) / 2;
-          const sy = (img.height - minSide) / 2;
-          g.drawImage(img, sx, sy, minSide, minSide, 0, 0, 140, 140);
-          state.avatar = c.toDataURL("image/jpeg", 0.72);
-          els.selfieThumb.src = state.avatar;
-          els.selfieThumb.classList.remove("is-hidden");
-          els.clearSelfieBtn.classList.remove("is-hidden");
-          els.selfieStatusText.textContent = "¡Selfie lista!";
+    // Selfie opcional dentro de la esfera (si existe)
+    function clearSelfie() {
+      state.avatar = null;
+      if (els.selfieInput) els.selfieInput.value = "";
+      if (els.selfieThumb) els.selfieThumb.classList.add("is-hidden");
+      if (els.clearSelfieBtn) els.clearSelfieBtn.classList.add("is-hidden");
+      if (els.selfieStatusText) els.selfieStatusText.textContent = "Selfie en la esfera (opcional)";
+    }
+
+    if (els.addSelfieBtn && els.selfieInput) {
+      els.addSelfieBtn.addEventListener("click", () => els.selfieInput.click());
+      if (els.clearSelfieBtn) els.clearSelfieBtn.addEventListener("click", clearSelfie);
+      els.selfieInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = 140;
+            c.height = 140;
+            const g = c.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            g.drawImage(img, sx, sy, minSide, minSide, 0, 0, 140, 140);
+            state.avatar = c.toDataURL("image/jpeg", 0.72);
+            if (els.selfieThumb) {
+              els.selfieThumb.src = state.avatar;
+              els.selfieThumb.classList.remove("is-hidden");
+            }
+            if (els.clearSelfieBtn) els.clearSelfieBtn.classList.remove("is-hidden");
+            if (els.selfieStatusText) els.selfieStatusText.textContent = "¡Selfie lista!";
+          };
+          img.src = reader.result;
         };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
+        reader.readAsDataURL(file);
+      });
+    }
 
     // Preparar Deseo -> Paso 3
     els.prepareWishBtn.addEventListener("click", () => {
@@ -659,19 +668,21 @@
       if (recorder.isRecording) recorder.stop();
       const msg = els.wishInput.value.trim();
       if (!msg) {
-        window.NDModal.alert("Escribe o dicta un deseo navideño antes de prepararlo.", {
+        window.NDModal.alert("Escribe un deseo antes de prepararlo.", {
           title: "Tu deseo está vacío",
           icon: "✦"
         });
         return;
       }
       state.message = msg;
-      els.ornamentSymbol.textContent = state.symbol;
-      if (state.avatar) {
-        els.ornamentAvatar.src = state.avatar;
-        els.ornamentAvatar.classList.remove("is-hidden");
-      } else {
-        els.ornamentAvatar.classList.add("is-hidden");
+      if (els.ornamentSymbol) els.ornamentSymbol.textContent = state.symbol;
+      if (els.ornamentAvatar) {
+        if (state.avatar) {
+          els.ornamentAvatar.src = state.avatar;
+          els.ornamentAvatar.classList.remove("is-hidden");
+        } else {
+          els.ornamentAvatar.classList.add("is-hidden");
+        }
       }
       els.spherePreviewText.textContent = `"${msg}"`;
       els.ornamentSphere.className = `ornament-sphere theme-${state.color}`;
@@ -700,8 +711,10 @@
         blowStream.getTracks().forEach((t) => t.stop());
         blowStream = null;
       }
-      els.blowToLaunchBtn.classList.remove("is-listening");
-      els.blowToLaunchBtn.textContent = "🌬 Soplar para lanzar";
+      if (els.blowToLaunchBtn) {
+        els.blowToLaunchBtn.classList.remove("is-listening");
+        els.blowToLaunchBtn.textContent = "🌬 Soplar para lanzar";
+      }
     }
 
     els.backToEditBtn.addEventListener("click", () => {
@@ -712,7 +725,8 @@
     // Mecánica de Lanzamiento Swipe-Up (Touch + Mouse vía Pointer Events)
     const triggerSwipeLaunch = setupSwipeLaunch();
 
-    els.blowToLaunchBtn.addEventListener("click", async () => {
+    if (els.blowToLaunchBtn) {
+      els.blowToLaunchBtn.addEventListener("click", async () => {
       if (blowStream) {
         stopBlowDetector();
         return;
@@ -764,7 +778,8 @@
           icon: "🌬"
         });
       }
-    });
+      });
+    }
 
     // Comandos globales en móvil: Lightshow (Gran Final) y Ganador Esfera Dorada
     window.NocheDeseosDB.subscribeCommands((cmd) => {
@@ -786,16 +801,18 @@
       els.goldenWinnerOverlay.classList.add("is-hidden");
     });
 
-    // Reacciones en vivo a deseos proyectados (con throttle de 400ms)
+    // Reacciones en vivo a deseos proyectados (si existe)
     let lastReactionSent = 0;
-    els.reactionBtns.addEventListener("click", async (e) => {
-      const btn = e.target.closest(".reaction-btn");
-      if (!btn || !state.activeWishId) return;
-      if (Date.now() - lastReactionSent < 400) return;
-      lastReactionSent = Date.now();
-      if (typeof navigator.vibrate === "function") navigator.vibrate(15);
-      await window.NocheDeseosDB.triggerReaction(btn.dataset.emoji || "♥", state.activeWishId);
-    });
+    if (els.reactionBtns) {
+      els.reactionBtns.addEventListener("click", async (e) => {
+        const btn = e.target.closest(".reaction-btn");
+        if (!btn || !state.activeWishId) return;
+        if (Date.now() - lastReactionSent < 400) return;
+        lastReactionSent = Date.now();
+        if (typeof navigator.vibrate === "function") navigator.vibrate(15);
+        await window.NocheDeseosDB.triggerReaction(btn.dataset.emoji || "♥", state.activeWishId);
+      });
+    }
 
     // Agita para nevar (DeviceMotion + fallback de toque)
     let shakeActive = false;
@@ -830,7 +847,9 @@
         await window.NocheDeseosDB.triggerSnowGust();
       }
     }
-    els.shakeSnowBtn.addEventListener("click", enableShakeSnow);
+    if (els.shakeSnowBtn) {
+      els.shakeSnowBtn.addEventListener("click", enableShakeSnow);
+    }
 
     // Descargar Postal para Stories / WhatsApp
     if (els.downloadPostcardBtn) {
@@ -860,24 +879,33 @@
 
     // Chispa de aplauso en vivo
     let sparkCooldown = false;
-    els.sendSparkBtn.addEventListener("click", async () => {
-      if (sparkCooldown) return;
-      sparkCooldown = true;
-      els.sendSparkBtn.disabled = true;
-      if (typeof navigator.vibrate === "function") navigator.vibrate(25);
-      await window.NocheDeseosDB.triggerSpark(state.color);
-      setTimeout(() => {
-        sparkCooldown = false;
-        els.sendSparkBtn.disabled = false;
-      }, 1500);
-    });
+    if (els.sendSparkBtn) {
+      els.sendSparkBtn.addEventListener("click", async () => {
+        if (sparkCooldown) return;
+        sparkCooldown = true;
+        els.sendSparkBtn.disabled = true;
+        if (typeof navigator.vibrate === "function") navigator.vibrate(25);
+        await window.NocheDeseosDB.triggerSpark(state.color);
+        setTimeout(() => {
+          sparkCooldown = false;
+          els.sendSparkBtn.disabled = false;
+        }, 1500);
+      });
+    }
 
-    // Enviar otro deseo
+    // Enviar otro deseo (modo anfitrión iPad: vuelve limpio al Paso 1)
     els.sendAnotherBtn.addEventListener("click", () => {
+      state.author = "";
+      state.message = "";
+      state.color = "gold";
+      sessionStorage.removeItem("nd_author");
+      els.authorInput.value = "";
       els.wishInput.value = "";
       updateCharCounter();
-      state.message = "";
-      goToStep(2);
+      els.colorPicker.querySelectorAll(".color-option").forEach((b) => {
+        b.classList.toggle("is-selected", b.dataset.color === "gold");
+      });
+      goToStep(1);
     });
   }
 
@@ -950,10 +978,10 @@
 
             if (savedWish.status === "pending") {
               els.confirmationMsg.textContent =
-                "Tu mensaje fue recibido y se encenderá en la constelación tras ser validado.";
+                "Tu deseo fue guardado y se revelará en la constelación tras ser validado.";
             } else {
               els.confirmationMsg.textContent =
-                "Tu estrella ya va camino a la constelación. ¡Mira la pantalla!";
+                "Tu estrella se revelará en la constelación durante la cena.";
             }
             goToStep(4);
           } catch {
@@ -967,7 +995,7 @@
                 avatar: state.avatar
               });
               localStorage.setItem("nd_offline_wish_queue", JSON.stringify(queue));
-              els.liveStatusPill.textContent = "Sin señal · Se enviará al reconectar";
+              if (els.liveStatusPill) els.liveStatusPill.textContent = "Sin señal · Se enviará al reconectar";
               els.confirmationMsg.textContent =
                 "Guardamos tu deseo en tu teléfono y se lanzará automáticamente en cuanto vuelva la conexión.";
               goToStep(4);

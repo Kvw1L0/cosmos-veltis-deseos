@@ -105,7 +105,7 @@
             <div class="wish-row-main">
               <div class="wish-meta">
                 <span class="wish-orb-dot ${escapeHtml(wish.color || "gold")}"></span>
-                <span class="wish-author">${escapeHtml(wish.symbol || "✦")} ${escapeHtml(wish.author)}</span>
+                <span class="wish-author">${escapeHtml(wish.author)}</span>
                 <span class="status-pill ${status}">${STATUS_LABELS[status] || status}</span>
                 ${wish.flagged ? `<span class="flagged-pill">⚠ Filtro</span>` : ""}
                 <span class="wish-time">${formatTime(wish.createdAt)}</span>
@@ -131,7 +131,7 @@
       els.connectionLabel.textContent = "Modo Demo";
     } else {
       els.connectionBadge.classList.add("is-live");
-      els.connectionLabel.textContent = "En Vivo";
+      els.connectionLabel.textContent = "Conectado";
     }
 
     window.NocheDeseosDB.subscribeSettings((settings) => {
@@ -261,14 +261,14 @@
         {
           title: "Disparar Gran Final",
           icon: "🌟",
-          defaultValue: "¡Hilos de Oro · Lo que haces importa!",
-          placeholder: "Mensaje institucional de cierre...",
+          defaultValue: "¡Constelación de Deseos!",
+          placeholder: "Mensaje de cierre...",
           confirmText: "¡Lanzar Gran Final!",
           cancelText: "Cancelar"
         }
       );
       if (msg !== null) {
-        await window.NocheDeseosDB.triggerGrandFinale(msg.trim() || "¡Hilos de Oro · Lo que haces importa!");
+        await window.NocheDeseosDB.triggerGrandFinale(msg.trim() || "¡Constelación de Deseos!");
       }
     });
 
@@ -301,7 +301,7 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "capsula-hilos-de-oro-2027.csv";
+      link.download = "constelacion-de-deseos.csv";
       link.click();
       URL.revokeObjectURL(url);
     });

@@ -311,7 +311,8 @@
   let fireworksThreshold = 10;
   let lastFireworksMilestone = 0;
   let ttsEnabled = false;
-  let cocktailSealed = false;
+  let cocktailSealed = true;
+  const revealedWishIds = new Set();
   let skyFlashAlpha = 0;
   let treePulseBoost = 0;
   let finaleSpinBoost = 0;
@@ -631,7 +632,7 @@
               warpBoost = 1.4;
               const { centerX, centerY } = getTreeGeometry();
               spawnBurst(centerX, centerY, "255, 217, 125", 130);
-              launchFireworksSequence(24, "✦ ¡GRAN FINAL · VELTIS HILOS DE ORO! ✦");
+              launchFireworksSequence(24, "✦ ¡GRAN FINAL · CONSTELACIÓN DE DESEOS! ✦");
             }
           });
         }, 1800);
@@ -944,9 +945,12 @@
       ctx.fill();
     }
 
-    // Proyectar estrellas de deseos aprobados y tejer Hilos de Oro entre ellas
-    const totalWishes = approvedWishes.length;
-    const projectedOrbs = approvedWishes.map((wish, idx) => {
+    // Proyectar solo estrellas ya reveladas en la constelación (vacía en Etapa 1)
+    const visibleWishes = cocktailSealed
+      ? []
+      : approvedWishes.filter((w) => revealedWishIds.has(w.id));
+    const totalWishes = visibleWishes.length;
+    const projectedOrbs = visibleWishes.map((wish, idx) => {
       const pos = getOrAssignOrnamentPos(wish.id);
       let proj = projectConstellationPoint(pos.theta, pos.phi, pos.radiusFactor, treeRotation);
       if (veltisMorph > 0.005) {
@@ -1212,19 +1216,22 @@
 
     card.classList.remove("is-finale-mode");
     card.classList.toggle("is-idle-mode", isIdle);
-    if (wish.avatar) {
-      els.spotlightAvatar.src = wish.avatar;
-      els.spotlightAvatar.classList.remove("is-hidden");
-    } else {
-      els.spotlightAvatar.classList.add("is-hidden");
+    if (els.spotlightAvatar) {
+      if (wish.avatar) {
+        els.spotlightAvatar.src = wish.avatar;
+        els.spotlightAvatar.classList.remove("is-hidden");
+      } else {
+        els.spotlightAvatar.classList.add("is-hidden");
+      }
     }
-    els.spotlightOrbDot.className = `spotlight-orb-dot color-${wish.color || "gold"}`;
-    const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
-    const symbolPrefix = wish.symbol ? `${wish.symbol} ` : "";
-    const meaningSuffix = colorCfg.meaning ? ` · ${colorCfg.meaning}` : "";
-    els.spotlightBadgeText.textContent = `${symbolPrefix}${badgeLabel}${meaningSuffix}`;
+    if (els.spotlightOrbDot) {
+      els.spotlightOrbDot.className = `spotlight-orb-dot color-${wish.color || "gold"}`;
+    }
+    if (els.spotlightBadgeText) {
+      els.spotlightBadgeText.textContent = badgeLabel;
+    }
     els.spotlightMessage.textContent = `“${wish.message}”`;
-    els.spotlightAuthor.textContent = `— ${wish.author}`;
+    els.spotlightAuthor.textContent = wish.author;
 
     if (ttsEnabled && !isIdle) {
       sound.speakWish(wish);
@@ -1272,22 +1279,26 @@
         processNextInQueue();
         return;
       }
+      // Integrar la estrella en la constelación y mostrar el recuadro inferior
+      revealedWishIds.add(item.wish.id);
       showSpotlightCard(item.wish, {
         isIdle: item.isIdle,
-        badgeLabel: item.badgeLabel || "Nuevo Deseo"
+        badgeLabel: item.badgeLabel || "Constelación"
       });
     });
   }
 
   function startIdleMonitor() {
     setInterval(() => {
-      if (activeSpotlight || wishQueue.length > 0 || approvedWishes.length === 0) return;
+      if (cocktailSealed || activeSpotlight || wishQueue.length > 0) return;
+      const revealedList = approvedWishes.filter((w) => revealedWishIds.has(w.id));
+      if (revealedList.length === 0) return;
       if (Date.now() - lastActivityTime >= 15000) {
-        const wish = approvedWishes[idleIndex % approvedWishes.length];
+        const wish = revealedList[idleIndex % revealedList.length];
         idleIndex += 1;
         showSpotlightCard(wish, {
           isIdle: true,
-          badgeLabel: "Deseo Compartido"
+          badgeLabel: "Constelación"
         });
       }
     }, 1000);
@@ -1380,7 +1391,7 @@
         const enabled = sound.toggle();
         els.audioToggleBtn.classList.toggle("is-active", enabled);
         els.audioIcon.textContent = enabled ? "🔊" : "🔇";
-        els.audioLabel.textContent = enabled ? "Audio Activado" : "Activar Audio";
+        els.audioLabel.textContent = enabled ? "Audio" : "Audio";
         if (enabled) sound.playChime();
       });
     }
@@ -1391,7 +1402,7 @@
         els.connectionLabel.textContent = "Modo Demo";
       } else {
         els.connectionBadge.classList.add("is-live");
-        els.connectionLabel.textContent = "En Vivo";
+        els.connectionLabel.textContent = "Conectado";
       }
     }
 
@@ -1399,7 +1410,9 @@
       if (settings) {
         if (settings.fireworksThreshold) fireworksThreshold = settings.fireworksThreshold;
         ttsEnabled = Boolean(settings.ttsEnabled);
-        cocktailSealed = Boolean(settings.cocktailSealed);
+        if (typeof settings.cocktailSealed === "boolean") {
+          cocktailSealed = settings.cocktailSealed;
+        }
       }
     });
 
@@ -1411,6 +1424,9 @@
         nextApproved.forEach((w, idx) => {
           knownApprovedIds.add(w.id);
           getOrAssignOrnamentPos(w.id, idx);
+          if (!cocktailSealed) {
+            revealedWishIds.add(w.id);
+          }
         });
         updateThermometer(approvedWishes.length);
         initialLoadDone = true;
@@ -1422,7 +1438,9 @@
       newlyApproved.forEach((w) => {
         knownApprovedIds.add(w.id);
         getOrAssignOrnamentPos(w.id);
-        wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Nuevo Deseo", sealedOnly: cocktailSealed });
+        if (!cocktailSealed) {
+          wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Constelación", sealedOnly: false });
+        }
       });
 
       updateThermometer(approvedWishes.length);
@@ -1500,23 +1518,27 @@
         if (winnerWish) triggerGoldenTicketSequence(winnerWish, cmd.code);
       } else if (cmd.type === "revelation") {
         cocktailSealed = false;
-        showMilestoneBanner("✨ ¡Revelación de Estrellas 2027! ✨", 4500);
         wishQueue.length = 0;
-        approvedWishes.forEach((w) => {
-          wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Estrella Revelada", sealedOnly: false });
-        });
+        approvedWishes
+          .filter((w) => !revealedWishIds.has(w.id))
+          .forEach((w) => {
+            wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Constelación", sealedOnly: false });
+          });
         processNextInQueue();
       } else if (cmd.type === "grandFinale") {
         triggerGrandFinaleSequence(cmd.message);
       } else if (cmd.type === "highlight" && cmd.wishId) {
         const targetWish = approvedWishes.find((w) => w.id === cmd.wishId);
         if (targetWish) {
-          wishQueue.unshift({ wish: targetWish, isIdle: false, badgeLabel: "Deseo Destacado" });
+          revealedWishIds.add(targetWish.id);
+          wishQueue.unshift({ wish: targetWish, isIdle: false, badgeLabel: "Constelación" });
           processNextInQueue();
         }
       } else if (cmd.type === "reset") {
         approvedWishes = [];
         knownApprovedIds.clear();
+        revealedWishIds.clear();
+        cocktailSealed = true;
         ornamentPositions.clear();
         wishQueue.length = 0;
         clearTimeout(spotlightTimer);
