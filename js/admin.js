@@ -143,9 +143,11 @@
       els.ttsToggle.checked = ttsOn;
       els.ttsLabel.textContent = ttsOn ? "On" : "Off";
 
-      const sealedOn = Boolean(settings.cocktailSealed);
-      els.cocktailSealedToggle.checked = sealedOn;
-      els.cocktailLabel.textContent = sealedOn ? "On" : "Off";
+      if (els.cocktailSealedToggle && els.cocktailLabel) {
+        const sealedOn = Boolean(settings.cocktailSealed);
+        els.cocktailSealedToggle.checked = sealedOn;
+        els.cocktailLabel.textContent = sealedOn ? "On" : "Off";
+      }
     });
 
     window.NocheDeseosDB.subscribeWishes((wishes) => {
@@ -154,10 +156,12 @@
       renderWishes();
     });
 
-    // Switch de Cóctel Sellado
-    els.cocktailSealedToggle.addEventListener("change", async (e) => {
-      await window.NocheDeseosDB.setCocktailSealed(e.target.checked);
-    });
+    // Switch de Cóctel Sellado (si existe)
+    if (els.cocktailSealedToggle) {
+      els.cocktailSealedToggle.addEventListener("change", async (e) => {
+        await window.NocheDeseosDB.setCocktailSealed(e.target.checked);
+      });
+    }
 
     // Switch de Voz (TTS)
     els.ttsToggle.addEventListener("change", async (e) => {

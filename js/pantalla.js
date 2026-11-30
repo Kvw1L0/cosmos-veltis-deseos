@@ -311,7 +311,7 @@
   let fireworksThreshold = 10;
   let lastFireworksMilestone = 0;
   let ttsEnabled = false;
-  let cocktailSealed = true;
+  let revelationStarted = false;
   const revealedWishIds = new Set();
   let skyFlashAlpha = 0;
   let treePulseBoost = 0;
@@ -945,8 +945,8 @@
       ctx.fill();
     }
 
-    // Proyectar solo estrellas ya reveladas en la constelación (vacía en Etapa 1)
-    const visibleWishes = cocktailSealed
+    // Proyectar solo estrellas ya reveladas en la constelación (vacía hasta que el admin revele)
+    const visibleWishes = !revelationStarted
       ? []
       : approvedWishes.filter((w) => revealedWishIds.has(w.id));
     const totalWishes = visibleWishes.length;
@@ -1273,7 +1273,7 @@
 
     sound.playChime();
     launchCometForWish(item.wish, () => {
-      if (item.sealedOnly || cocktailSealed) {
+      if (!revelationStarted) {
         activeSpotlight = null;
         lastActivityTime = Date.now();
         processNextInQueue();
@@ -1290,7 +1290,7 @@
 
   function startIdleMonitor() {
     setInterval(() => {
-      if (cocktailSealed || activeSpotlight || wishQueue.length > 0) return;
+      if (!revelationStarted || activeSpotlight || wishQueue.length > 0) return;
       const revealedList = approvedWishes.filter((w) => revealedWishIds.has(w.id));
       if (revealedList.length === 0) return;
       if (Date.now() - lastActivityTime >= 15000) {
@@ -1410,9 +1410,6 @@
       if (settings) {
         if (settings.fireworksThreshold) fireworksThreshold = settings.fireworksThreshold;
         ttsEnabled = Boolean(settings.ttsEnabled);
-        if (typeof settings.cocktailSealed === "boolean") {
-          cocktailSealed = settings.cocktailSealed;
-        }
       }
     });
 
@@ -1424,9 +1421,6 @@
         nextApproved.forEach((w, idx) => {
           knownApprovedIds.add(w.id);
           getOrAssignOrnamentPos(w.id, idx);
-          if (!cocktailSealed) {
-            revealedWishIds.add(w.id);
-          }
         });
         updateThermometer(approvedWishes.length);
         initialLoadDone = true;
@@ -1438,13 +1432,13 @@
       newlyApproved.forEach((w) => {
         knownApprovedIds.add(w.id);
         getOrAssignOrnamentPos(w.id);
-        if (!cocktailSealed) {
-          wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Constelación", sealedOnly: false });
+        if (revelationStarted) {
+          wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Constelación" });
         }
       });
 
       updateThermometer(approvedWishes.length);
-      processNextInQueue();
+      if (revelationStarted) processNextInQueue();
     });
 
     function spawnFloatingReaction(emoji) {
@@ -1517,12 +1511,12 @@
         const winnerWish = approvedWishes.find((w) => w.id === cmd.wishId);
         if (winnerWish) triggerGoldenTicketSequence(winnerWish, cmd.code);
       } else if (cmd.type === "revelation") {
-        cocktailSealed = false;
+        revelationStarted = true;
         wishQueue.length = 0;
         approvedWishes
           .filter((w) => !revealedWishIds.has(w.id))
           .forEach((w) => {
-            wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Constelación", sealedOnly: false });
+            wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Constelación" });
           });
         processNextInQueue();
       } else if (cmd.type === "grandFinale") {
@@ -1530,6 +1524,7 @@
       } else if (cmd.type === "highlight" && cmd.wishId) {
         const targetWish = approvedWishes.find((w) => w.id === cmd.wishId);
         if (targetWish) {
+          revelationStarted = true;
           revealedWishIds.add(targetWish.id);
           wishQueue.unshift({ wish: targetWish, isIdle: false, badgeLabel: "Constelación" });
           processNextInQueue();
@@ -1538,7 +1533,7 @@
         approvedWishes = [];
         knownApprovedIds.clear();
         revealedWishIds.clear();
-        cocktailSealed = true;
+        revelationStarted = false;
         ornamentPositions.clear();
         wishQueue.length = 0;
         clearTimeout(spotlightTimer);

@@ -212,7 +212,7 @@ function containsBlockedWords(text) {
 // Capa de Datos en Tiempo Real (Firebase v10 Modular o Modo Demo)
 // ============================================================================
 (function initDatabaseAdapter() {
-  const STORAGE_KEY = "noche_deseos_demo_state_v1";
+  const STORAGE_KEY = "noche_deseos_demo_state_v2";
   const CHANNEL_NAME = "noche_deseos_realtime_channel";
   const isDemoMode = !FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL;
 
