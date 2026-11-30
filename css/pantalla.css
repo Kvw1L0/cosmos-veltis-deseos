@@ -433,18 +433,20 @@ body.is-hud-hidden .hud-controls {
 
 .spotlight-message {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.7vw, 2.45rem);
-  line-height: 1.32;
+  font-size: clamp(1.15rem, 1.85vw, 1.6rem);
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--text-warm);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.65);
-  margin-bottom: 16px;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+  margin-bottom: 0;
 }
 
 .spotlight-author {
-  font-size: 1.15rem;
-  font-weight: 500;
+  font-size: 0.95rem;
+  font-weight: 600;
   color: var(--gold);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .spotlight-avatar {
