@@ -11,6 +11,17 @@ body.pantalla-body {
   background: var(--bg-gradient);
 }
 
+.nebula-bg-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.78;
+}
+
 #stageCanvas {
   position: fixed;
   inset: 0;

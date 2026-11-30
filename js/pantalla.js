@@ -710,12 +710,13 @@
     warpBoost *= 0.955;
     if (finaleSpinBoost > 0) finaleSpinBoost *= 0.996;
 
-    // Fondo KV Hilos de Oro (cielo obsidiana + horizonte ámbar dorado)
+    // Limpiar canvas para dejar ver el video de nebulosa detrás con velo atmosférico
+    ctx.clearRect(0, 0, W, H);
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#040405");
-    grad.addColorStop(0.62, "#0B0805");
-    grad.addColorStop(0.86, "#241405");
-    grad.addColorStop(1, "#090705");
+    grad.addColorStop(0, "rgba(4, 4, 5, 0.38)");
+    grad.addColorStop(0.62, "rgba(11, 8, 5, 0.34)");
+    grad.addColorStop(0.86, "rgba(36, 20, 5, 0.32)");
+    grad.addColorStop(1, "rgba(9, 7, 5, 0.55)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
