@@ -279,16 +279,18 @@ body.is-hud-hidden .hud-controls {
   width: 100%;
   max-width: 612px;
   margin: 0 auto;
-  padding: 16px 24px;
-  background: linear-gradient(155deg, rgba(10, 9, 8, 0.9) 0%, rgba(22, 14, 6, 0.92) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1.5px solid rgba(245, 184, 46, 0.65);
+  padding: 18px 24px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(245, 184, 46, 0.22) 0%, transparent 65%),
+    linear-gradient(155deg, rgba(10, 9, 8, 0.9) 0%, rgba(24, 14, 5, 0.94) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid rgba(245, 184, 46, 0.72);
   border-radius: 18px;
   box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.85),
-    0 0 42px rgba(245, 184, 46, 0.3),
-    inset 0 0 22px rgba(245, 184, 46, 0.08);
+    0 22px 64px rgba(0, 0, 0, 0.88),
+    0 0 48px rgba(245, 184, 46, 0.34),
+    inset 0 0 26px rgba(245, 184, 46, 0.1);
   text-align: center;
   opacity: 0;
   transform: translateY(24px) scale(0.97);
@@ -303,7 +305,9 @@ body.is-hud-hidden .hud-controls {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  margin-bottom: 8px;
+  padding-bottom: 8px;
+  margin: 0 auto 10px;
+  border-bottom: 1px solid rgba(245, 184, 46, 0.32);
 }
 
 .wish-spotlight-card::before {
@@ -474,11 +478,12 @@ body.is-hud-hidden .hud-controls {
 }
 
 .spotlight-author {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--gold);
-  letter-spacing: 0.08em;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(245, 184, 46, 0.68);
 }
 
 .spotlight-avatar {
