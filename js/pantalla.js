@@ -544,23 +544,58 @@
   };
 
   const SATELLITE_LOGOS = [
-    {
-      ox: -0.78, oy: -0.44, scale: 0.44,
-      pts: [[0.31,-1],[0.18,-0.96],[0.1,-0.92],[0.51,-0.92],[0.18,-0.88],[0.43,-0.88],[0.59,-0.88],[0.14,-0.84],[0.67,-0.84],[-0.06,-0.76],[0.35,-0.76],[-0.02,-0.71],[0.35,-0.71],[0.22,-0.67],[0.43,-0.67],[0.22,-0.63],[0.43,-0.63],[-0.02,-0.59],[0.27,-0.59],[-0.02,-0.55],[0.27,-0.55],[0.22,-0.51],[-0.02,-0.47],[0.31,-0.47],[0.02,-0.43],[0.35,-0.43],[0.76,-0.43],[0.35,-0.39],[0.8,-0.39],[0.39,-0.35],[0.71,-0.35],[0.39,-0.31],[0.55,-0.31],[-0.84,-0.27],[0.47,-0.27],[0.8,-0.27],[0.1,-0.22],[0.59,-0.22],[-0.71,-0.18],[0.88,-0.18],[0.59,-0.14],[-0.76,-0.1],[0.55,-0.1],[0.88,-0.1],[0.47,-0.06],[0.8,-0.06],[0.35,-0.02],[0.51,-0.02],[0.84,-0.02],[0.51,0.02],[0.84,0.02],[0.76,0.06],[0.14,0.1],[0.06,0.14],[0.22,0.14],[0.76,0.14],[0.22,0.18],[0.51,0.18],[0.76,0.18],[0.31,0.22],[0.47,0.22],[0.63,0.22],[0.35,0.27],[0.51,0.27],[0.39,0.31]]
-    },
-    {
-      ox: 0.78, oy: -0.44, scale: 0.44,
-      pts: [[-0.67,-1],[-0.61,-0.94],[-0.61,-0.88],[-0.79,-0.7],[-0.3,-0.7],[0,-0.7],[0.18,-0.64],[-0.55,-0.58],[0.12,-0.58],[0.3,-0.58],[-0.55,-0.52],[0,-0.52],[0.06,-0.52],[0.3,-0.52],[0.42,-0.52],[-0.73,-0.45],[-0.61,-0.45],[0.18,-0.45],[0.36,-0.45],[0.3,-0.39],[0.55,-0.39],[-0.48,-0.27],[0.42,-0.27],[0.67,-0.27],[-0.48,-0.21],[-0.67,-0.15],[-0.48,-0.15],[0.73,-0.15],[-0.67,-0.09],[-0.55,-0.09],[0.12,-0.09],[0.55,-0.09],[-0.55,-0.03],[-0.18,-0.03],[-0.12,-0.03],[-0.06,-0.03],[0,-0.03],[0.3,-0.03],[0.79,-0.03],[-0.42,0.03],[0.12,0.03],[0.61,0.03],[0.79,0.03],[-0.42,0.09],[0.36,0.09],[0.79,0.09],[-0.61,0.15],[0.18,0.15],[0.36,0.15],[0.79,0.15],[0.73,0.21],[-0.36,0.27],[0.24,0.27],[0.36,0.27],[0.73,0.27],[-0.55,0.33],[-0.3,0.33],[0.12,0.33],[0.61,0.33],[0.79,0.33],[-0.24,0.39],[-0.18,0.39],[0.18,0.39],[0.3,0.39],[0.61,0.39],[0.67,0.39],[0.79,0.39],[-0.48,0.45],[0.67,0.45],[-0.42,0.52],[0.55,0.52],[-0.3,0.58],[0.06,0.58],[0.12,0.58],[0.48,0.58],[0.61,0.58],[0.55,0.64],[0.61,0.64],[0.42,0.7],[0.3,0.76],[0.36,0.76],[0.42,0.76],[0.48,0.76],[0.61,0.76],[0.12,0.82],[0.18,0.82],[0.3,0.82],[0.36,0.82],[0.42,0.82],[0.48,0.82],[0.24,0.88],[0.42,0.88],[0.24,0.94],[0.3,0.94],[0.06,1],[0.12,1]]
-    },
-    {
-      ox: -0.78, oy: 0.44, scale: 0.44,
-      pts: [[0.89,-0.77],[0.89,-0.71],[0.94,-0.66],[0.89,-0.6],[-0.26,-0.54],[0.43,-0.54],[0.89,-0.54],[-0.54,-0.49],[-0.26,-0.49],[0.03,-0.49],[0.89,-0.49],[-0.6,-0.43],[-0.31,-0.43],[-0.03,-0.43],[0.77,-0.43],[-0.83,-0.37],[-0.54,-0.37],[-0.03,-0.37],[0.89,-0.37],[-0.66,-0.31],[0.43,-0.31],[-0.89,-0.26],[-0.09,-0.26],[0.83,-0.26],[0.26,-0.2],[0.77,-0.2],[-0.2,-0.14],[0.6,-0.14],[-0.66,-0.09],[0.31,-0.09],[-0.71,-0.03],[0.26,-0.03],[-0.6,0.03],[0.26,0.03],[-0.54,0.09],[0.26,0.09],[-0.49,0.14],[0.26,0.14],[-0.43,0.2],[0.09,0.2],[0.54,0.2],[-0.37,0.26],[0.14,0.26],[-0.43,0.31],[0.09,0.31],[0.6,0.31],[0.03,0.37],[0.49,0.37],[-0.14,0.43],[0.26,0.43],[-0.26,0.49],[0.09,0.49],[0.43,0.49],[-0.14,0.54],[0.14,0.54],[0.43,0.54],[-0.03,0.6],[0.26,0.6],[-0.14,0.66],[0.2,0.66],[-0.09,0.71],[0.37,0.71]]
-    },
-    {
-      ox: 0.78, oy: 0.44, scale: 0.44,
-      pts: [[-0.23,-1],[0.17,-1],[-0.1,-0.93],[0.3,-0.93],[-0.23,-0.87],[0.17,-0.87],[-0.57,-0.8],[-0.17,-0.8],[0.43,-0.8],[-0.43,-0.73],[0.57,-0.73],[0.43,-0.67],[-0.7,-0.6],[0.63,-0.6],[-0.63,-0.53],[0.1,-0.53],[0.83,-0.53],[-0.23,-0.47],[0.17,-0.47],[0.83,-0.47],[-0.23,-0.4],[0.17,-0.4],[0.83,-0.4],[-0.23,-0.33],[0.3,-0.33],[0.9,-0.33],[-0.3,-0.27],[0.7,-0.27],[-0.77,-0.2],[0.3,-0.2],[0.9,-0.2],[-0.3,-0.13],[0.77,-0.13],[-0.43,-0.07],[0.43,-0.07],[-0.37,0],[0.43,0],[-0.3,0.07],[0.3,0.07],[-0.7,0.13],[0.3,0.13],[-0.7,0.2],[0.03,0.2],[-0.7,0.27],[0.37,0.27],[-0.57,0.33],[-0.7,0.4],[0.43,0.4],[-0.43,0.47],[0.57,0.47],[-0.3,0.53],[0.1,0.53],[-0.43,0.6],[-0.03,0.6],[0.57,0.6],[-0.1,0.67],[0.5,0.67],[0.03,0.73],[0.63,0.73],[0.5,0.8],[0.23,0.87],[0.17,0.93],[0.57,1]]
-    }
+    { name: "steel", src: "assets/logos/steel.webp", ox: -0.78, oy: -0.44, scale: 0.46, colorKey: "red", rgb: "255, 130, 40", pts: [] },
+    { name: "berliam", src: "assets/logos/berliam.webp", ox: 0.78, oy: -0.44, scale: 0.46, colorKey: "green", rgb: "34, 197, 94", pts: [] },
+    { name: "walvis", src: "assets/logos/walvis.webp", ox: -0.78, oy: 0.44, scale: 0.46, colorKey: "cyan", rgb: "0, 212, 255", pts: [] },
+    { name: "quintrax", src: "assets/logos/quintrax.webp", ox: 0.78, oy: 0.44, scale: 0.46, colorKey: "purple", rgb: "168, 85, 247", pts: [] }
   ];
+
+  // Muestrear únicamente el isotipo de color de cada logo oficial (ignorando texto blanco)
+  SATELLITE_LOGOS.forEach((sat) => {
+    const img = new Image();
+    img.src = sat.src;
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const g = c.getContext("2d");
+        g.drawImage(img, 0, 0);
+        const data = g.getImageData(0, 0, c.width, c.height).data;
+        const raw = [];
+        let minX = c.width, maxX = 0, minY = c.height, maxY = 0;
+        const step = Math.max(2, Math.floor(c.width / 220));
+        for (let y = 0; y < c.height; y += step) {
+          for (let x = 0; x < c.width; x += step) {
+            const idx = (y * c.width + x) * 4;
+            const r = data[idx], gr = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+            const chroma = Math.max(r, gr, b) - Math.min(r, gr, b);
+            if (a > 120 && chroma > 42) {
+              raw.push({ x, y });
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (raw.length === 0) return;
+        const cx = (minX + maxX) * 0.5;
+        const cy = (minY + maxY) * 0.5;
+        const halfSpan = Math.max(1, Math.max(maxX - minX, maxY - minY) * 0.5);
+        raw.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+        const stride = Math.max(1, Math.floor(raw.length / 260));
+        for (let i = 0; i < raw.length; i += stride) {
+          sat.pts.push([
+            (raw[i].x - cx) / halfSpan,
+            (raw[i].y - cy) / halfSpan
+          ]);
+        }
+      } catch {
+        // Ignore sampling errors
+      }
+    };
+  });
 
   function getVeltisTargetPoint(idx, total) {
     const { centerX, centerY, maxRadius } = getTreeGeometry();
@@ -568,24 +603,36 @@
     const spreadX = Math.min(W * 0.28, maxRadius * 0.92);
     const spreadY = Math.min(H * 0.22, maxRadius * 0.52);
 
-    // Distribuir estrellas: 32% en Veltis central, 68% en los 4 logos satélites (17% cada uno)
+    // Distribuir estrellas: 32% en Veltis central, 68% en los 4 logos oficiales (17% cada uno)
     const slot = idx % 20;
     if (slot >= 7) {
       const satIdx = (slot - 7) % 4;
       const sat = SATELLITE_LOGOS[satIdx];
-      const ptIdx = Math.floor(idx / 4) % sat.pts.length;
-      const pt = sat.pts[ptIdx];
-      return {
-        x: centerX + (sat.ox > 0 ? spreadX : -spreadX) + pt[0] * baseScale * sat.scale,
-        y: centerY + (sat.oy > 0 ? spreadY : -spreadY) + pt[1] * baseScale * sat.scale,
-        depth: 0.75
-      };
+      if (sat.pts.length > 0) {
+        const satGroupTotal = Math.max(1, Math.floor(total * 0.17));
+        const satOrdinal = Math.floor(idx / 4);
+        const ptIdx = Math.floor(((satOrdinal % satGroupTotal) / satGroupTotal) * sat.pts.length);
+        const pt = sat.pts[Math.min(sat.pts.length - 1, ptIdx)];
+        return {
+          x: centerX + (sat.ox > 0 ? spreadX : -spreadX) + pt[0] * baseScale * sat.scale,
+          y: centerY + (sat.oy > 0 ? spreadY : -spreadY) + pt[1] * baseScale * sat.scale,
+          depth: 0.75,
+          brandColor: sat.colorKey,
+          brandRgb: sat.rgb
+        };
+      }
     }
 
     if (veltisLogoPoints.length > 0) {
       const sampleIdx = Math.floor(((idx % Math.max(1, total)) / Math.max(1, total)) * veltisLogoPoints.length);
       const pt = veltisLogoPoints[Math.min(veltisLogoPoints.length - 1, sampleIdx)];
-      return { x: centerX + pt.nx * baseScale * 0.78, y: centerY + pt.ny * baseScale * 0.78, depth: 0.8 };
+      return {
+        x: centerX + pt.nx * baseScale * 0.82,
+        y: centerY + pt.ny * baseScale * 0.82,
+        depth: 0.8,
+        brandColor: "gold",
+        brandRgb: "245, 184, 46"
+      };
     }
     const t = (idx % Math.max(1, total)) / Math.max(1, total);
     // 60% en el triángulo invertido exterior, 40% en la V interior
@@ -1096,8 +1143,10 @@
     for (let idx = 0; idx < totalGuide; idx++) {
       const p = treeParticles[idx];
       let proj = projectConstellationPoint(p.theta, p.phi, p.radiusFactor, treeRotation);
+      let particleRgb = p.color;
       if (veltisMorph > 0.005) {
         const vt = getVeltisTargetPoint(idx, totalGuide);
+        if (vt.brandRgb && veltisMorph > 0.35) particleRgb = vt.brandRgb;
         proj = {
           x: proj.x + (vt.x - proj.x) * veltisMorph,
           y: proj.y + (vt.y - proj.y) * veltisMorph,
@@ -1123,7 +1172,7 @@
       const bSize = p.size * 4.4 * depthScale * (1 + audioEnergy * 0.25);
 
       ctx.globalAlpha = alpha;
-      ctx.drawImage(getBokehSprite(p.color), proj.x - bSize * 0.5, proj.y - bSize * 0.5, bSize, bSize);
+      ctx.drawImage(getBokehSprite(particleRgb), proj.x - bSize * 0.5, proj.y - bSize * 0.5, bSize, bSize);
     }
     ctx.restore();
 
