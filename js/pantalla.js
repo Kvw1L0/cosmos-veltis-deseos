@@ -379,6 +379,29 @@
     starSpriteCache[key] = c;
     return c;
   }
+
+  // Cache de sprites bokeh difusos para polvo estelar central (sin círculos duros)
+  const bokehSpriteCache = {};
+  function getBokehSprite(rgb) {
+    if (bokehSpriteCache[rgb]) return bokehSpriteCache[rgb];
+    const size = 32;
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const cx = size / 2;
+    const grad = g.createRadialGradient(cx, cx, 0, cx, cx, cx - 1);
+    grad.addColorStop(0, "rgba(255, 252, 240, 0.95)");
+    grad.addColorStop(0.28, `rgba(${rgb}, 0.68)`);
+    grad.addColorStop(0.65, `rgba(${rgb}, 0.14)`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(cx, cx, cx - 1, 0, Math.PI * 2);
+    g.fill();
+    bokehSpriteCache[rgb] = c;
+    return c;
+  }
   let skyFlashAlpha = 0;
   let treePulseBoost = 0;
   let finaleSpinBoost = 0;
@@ -1016,28 +1039,29 @@
     // Energía audio-reactiva en tiempo real (o pulso suave si el audio está en mute)
     audioEnergy = sound.enabled ? sound.getAudioEnergy() : (Math.sin(frameTick * 0.04) + 1) * 0.14;
 
-    // Órbitas elípticas doradas inclinadas audio-reactivas (KV Hilos de Oro)
+    // Disco volumétrico suave en el centro (sin líneas vectoriales rígidas)
     const { centerY: cY, maxRadius: mR } = getTreeGeometry();
     const orbitScale = (1 - finaleImplode) * (1 + audioEnergy * 0.045);
-    const orbitConfigs = [
-      { rx: mR * 1.05 * orbitScale, ry: mR * 0.34 * orbitScale, rot: -0.22 + Math.sin(frameTick * 0.004) * 0.04, alpha: 0.24 },
-      { rx: mR * 0.82 * orbitScale, ry: mR * 0.26 * orbitScale, rot: 0.28 - Math.sin(frameTick * 0.003) * 0.04, alpha: 0.18 },
-      { rx: mR * 0.56 * orbitScale, ry: mR * 0.18 * orbitScale, rot: -0.08, alpha: 0.14 }
-    ];
-    for (const orb of orbitConfigs) {
-      ctx.save();
-      ctx.translate(centerX, cY);
-      ctx.rotate(orb.rot);
-      ctx.beginPath();
-      ctx.ellipse(0, 0, orb.rx, orb.ry, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(245, 184, 46, ${orb.alpha + treePulseBoost * 0.12 + audioEnergy * 0.16})`;
-      ctx.lineWidth = 1.15 + audioEnergy * 1.2;
-      ctx.stroke();
-      ctx.restore();
-    }
+    ctx.save();
+    ctx.translate(centerX, cY);
+    ctx.rotate(-0.18);
+    ctx.scale(1.35, 0.48);
+    ctx.globalCompositeOperation = "lighter";
+    const diskGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, mR * 1.05 * orbitScale);
+    diskGrad.addColorStop(0, `rgba(255, 236, 179, ${0.14 + audioEnergy * 0.1})`);
+    diskGrad.addColorStop(0.38, `rgba(245, 184, 46, ${0.08 + treePulseBoost * 0.08})`);
+    diskGrad.addColorStop(0.75, "rgba(196, 112, 18, 0.03)");
+    diskGrad.addColorStop(1, "rgba(4, 4, 5, 0)");
+    ctx.fillStyle = diskGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, mR * 1.05 * orbitScale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
-    // Estrellas guía de los brazos espirales (con morph hacia el isotipo Veltis en Gran Final)
+    // Polvo estelar bokeh de los brazos espirales (suave y con profundidad)
     const totalGuide = treeParticles.length;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
     for (let idx = 0; idx < totalGuide; idx++) {
       const p = treeParticles[idx];
       let proj = projectConstellationPoint(p.theta, p.phi, p.radiusFactor, treeRotation);
@@ -1049,15 +1073,28 @@
           depth: proj.depth + (vt.depth - proj.depth) * veltisMorph
         };
       }
+      if (finaleImplode > 0.005) {
+        const swirlAngle = finaleImplode * 3.2;
+        const dx = proj.x - centerX;
+        const dy = proj.y - cY;
+        const cosA = Math.cos(swirlAngle);
+        const sinA = Math.sin(swirlAngle);
+        const shrink = 1 - finaleImplode;
+        proj = {
+          x: centerX + (dx * cosA - dy * sinA) * shrink,
+          y: cY + (dx * sinA + dy * cosA) * shrink,
+          depth: proj.depth
+        };
+      }
       const depthScale = 0.72 + (proj.depth + 1) * 0.22;
-      const twinkle = 0.4 + (Math.sin(frameTick * 0.045 + p.twinkleOffset) + 1) * 0.3;
-      const alpha = Math.min(1, twinkle * depthScale + treePulseBoost * 0.25 + audioEnergy * 0.18);
+      const twinkle = 0.35 + (Math.sin(frameTick * 0.045 + p.twinkleOffset) + 1) * 0.32;
+      const alpha = Math.min(0.95, twinkle * depthScale + treePulseBoost * 0.22 + audioEnergy * 0.16);
+      const bSize = p.size * 4.4 * depthScale * (1 + audioEnergy * 0.25);
 
-      ctx.beginPath();
-      ctx.arc(proj.x, proj.y, p.size * depthScale * (1 + audioEnergy * 0.25), 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${p.color}, ${alpha})`;
-      ctx.fill();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(getBokehSprite(p.color), proj.x - bSize * 0.5, proj.y - bSize * 0.5, bSize, bSize);
     }
+    ctx.restore();
 
     // Proyectar solo estrellas ya reveladas en la constelación (vacía hasta que el admin revele)
     const visibleWishes = !revelationStarted
