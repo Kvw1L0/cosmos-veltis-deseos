@@ -299,6 +299,9 @@
     spotlightBatchGrid: document.getElementById("spotlightBatchGrid"),
     starSpriteVideo: document.getElementById("starSpriteVideo"),
     lensFlareVideo: document.getElementById("lensFlareVideo"),
+    finaleOverlay: document.getElementById("finaleOverlay"),
+    finaleHeadline: document.getElementById("finaleHeadline"),
+    finaleSubline: document.getElementById("finaleSubline"),
     spotlightAvatar: document.getElementById("spotlightAvatar"),
     floatingReactionsLayer: document.getElementById("floatingReactionsLayer"),
     spotlightOrbDot: document.getElementById("spotlightOrbDot"),
@@ -328,6 +331,9 @@
   let isGrandFinaleActive = false;
   const revealedWishIds = new Set();
   const activeFlareBursts = [];
+  const shockwaves = [];
+  const goldenRain = [];
+  let goldenRainUntil = 0;
 
   // Cordillera Rinconada silhouette
   const cordilleraImg = new Image();
@@ -785,7 +791,7 @@
               skyFlashAlpha = Math.max(skyFlashAlpha, implodeState.val * 0.35);
             },
             onComplete: () => {
-              // Fase 4: Supernova + Fuegos Artificiales
+              // Fase 4: Supernova + Doble Shockwave + Lluvia Dorada + Gran Mensaje + Fuegos
               veltisMorph = 0;
               finaleImplode = 0;
               treePulseBoost = 2.0;
@@ -793,7 +799,30 @@
               warpBoost = 1.8;
               const { centerX, centerY } = getTreeGeometry();
               spawnBurst(centerX, centerY, "255, 240, 180", 190);
+              const maxR = Math.max(W, H) * 0.82;
+              shockwaves.push(
+                { x: centerX, y: centerY, r: 12, maxR, speed: 20, lineWidth: 5.5, alpha: 0.95 },
+                { x: centerX, y: centerY, r: 4, maxR: maxR * 0.9, speed: 13.5, lineWidth: 2.8, alpha: 0.72 }
+              );
+              goldenRainUntil = Date.now() + 14000;
               launchFireworksSequence(24);
+
+              if (els.finaleOverlay && els.finaleHeadline && els.finaleSubline) {
+                els.finaleHeadline.textContent = customMessage || "¡Lo que haces importa!";
+                els.finaleSubline.textContent = `${approvedWishes.length} estrellas brillando juntas`;
+                els.finaleOverlay.classList.remove("is-hidden");
+                gsap.killTweensOf([els.finaleOverlay, els.finaleHeadline, els.finaleSubline]);
+                gsap.fromTo(
+                  els.finaleOverlay,
+                  { opacity: 0, scale: 0.92 },
+                  { opacity: 1, scale: 1, duration: 1.3, delay: 0.35, ease: "power3.out" }
+                );
+                gsap.fromTo(
+                  els.finaleHeadline,
+                  { letterSpacing: "0.14em", opacity: 0 },
+                  { letterSpacing: "0.02em", opacity: 1, duration: 1.5, delay: 0.45, ease: "power2.out" }
+                );
+              }
             }
           });
         }, 2200);
@@ -1255,6 +1284,59 @@
       ctx.beginPath();
       ctx.arc(px, py, streakW * 0.45, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // Doble Onda de Choque (Shockwave) de Supernova
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.r += sw.speed;
+      const progress = sw.r / sw.maxR;
+      if (progress >= 1) {
+        shockwaves.splice(i, 1);
+        continue;
+      }
+      const a = sw.alpha * (1 - progress);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255, 224, 140, ${a})`;
+      ctx.lineWidth = sw.lineWidth * (1 - progress * 0.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Lluvia Dorada (Golden Ember Rain) post-supernova
+    if (Date.now() < goldenRainUntil && goldenRain.length < 160) {
+      for (let n = 0; n < 3; n++) {
+        goldenRain.push({
+          x: Math.random() * W,
+          y: -12 - Math.random() * 40,
+          vy: 1.1 + Math.random() * 1.9,
+          swayPhase: Math.random() * Math.PI * 2,
+          size: 8 + Math.random() * 14,
+          alpha: 0.45 + Math.random() * 0.45
+        });
+      }
+    }
+    if (goldenRain.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const rainSprite = getBokehSprite("255, 217, 125");
+      for (let i = goldenRain.length - 1; i >= 0; i--) {
+        const g = goldenRain[i];
+        g.y += g.vy;
+        g.swayPhase += 0.03;
+        g.x += Math.sin(g.swayPhase) * 0.55;
+        if (g.y > H + 20) {
+          goldenRain.splice(i, 1);
+          continue;
+        }
+        const fadeOut = g.y > H * 0.8 ? Math.max(0, 1 - (g.y - H * 0.8) / (H * 0.2)) : 1;
+        ctx.globalAlpha = g.alpha * fadeOut;
+        ctx.drawImage(rainSprite, g.x - g.size * 0.5, g.y - g.size * 0.5, g.size, g.size);
+      }
       ctx.restore();
     }
 
@@ -1802,6 +1884,10 @@
         revealedWishIds.clear();
         revelationStarted = false;
         isGrandFinaleActive = false;
+        goldenRainUntil = 0;
+        goldenRain.length = 0;
+        shockwaves.length = 0;
+        if (els.finaleOverlay) els.finaleOverlay.classList.add("is-hidden");
         ornamentPositions.clear();
         wishQueue.length = 0;
         clearTimeout(spotlightTimer);
