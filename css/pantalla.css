@@ -548,24 +548,24 @@ body.is-hud-hidden .hud-controls {
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 26px;
-  padding: 28px 56px;
+  padding: 28px 60px;
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.48);
-  max-width: 960px;
+  max-width: 1140px;
 }
 
 .finale-subline {
   margin: 0;
   font-family: 'Montserrat', 'Outfit', sans-serif;
-  font-size: clamp(1.15rem, 2vw, 1.75rem);
-  font-weight: 700;
-  letter-spacing: 0.24em;
+  font-size: clamp(1.45rem, 2.6vw, 2.45rem);
+  font-weight: 800;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--gold-bright);
-  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.92), 0 0 28px rgba(245, 184, 46, 0.65);
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.95), 0 0 34px rgba(245, 184, 46, 0.82);
 }
 
 .finale-divider {
-  width: 140px;
+  width: 160px;
   height: 1.5px;
   margin: 14px auto 16px;
   background: linear-gradient(90deg, transparent, rgba(255, 217, 125, 0.85), transparent);
@@ -575,10 +575,11 @@ body.is-hud-hidden .hud-controls {
 .finale-thanks {
   margin: 0;
   font-family: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(2.5rem, 5.2vw, 4.9rem);
+  font-size: clamp(1.9rem, 4.1vw, 4.1rem);
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: 0.04em;
+  white-space: nowrap;
   color: #FFFDF7;
   -webkit-text-stroke: 0.8px rgba(18, 10, 2, 0.65);
   text-shadow:
