@@ -807,20 +807,19 @@
               goldenRainUntil = Date.now() + 14000;
               launchFireworksSequence(24);
 
-              if (els.finaleOverlay && els.finaleHeadline && els.finaleSubline) {
-                els.finaleHeadline.textContent = customMessage || "¡Lo que haces importa!";
+              if (els.finaleOverlay && els.finaleSubline) {
                 els.finaleSubline.textContent = `${approvedWishes.length} sueños brillando`;
                 els.finaleOverlay.classList.remove("is-hidden");
-                gsap.killTweensOf([els.finaleOverlay, els.finaleHeadline, els.finaleSubline]);
+                gsap.killTweensOf([els.finaleOverlay, els.finaleSubline]);
                 gsap.fromTo(
                   els.finaleOverlay,
                   { opacity: 0, scale: 0.92 },
                   { opacity: 1, scale: 1, duration: 1.3, delay: 0.35, ease: "power3.out" }
                 );
                 gsap.fromTo(
-                  els.finaleHeadline,
-                  { letterSpacing: "0.14em", opacity: 0 },
-                  { letterSpacing: "0.02em", opacity: 1, duration: 1.5, delay: 0.45, ease: "power2.out" }
+                  els.finaleSubline,
+                  { letterSpacing: "0.22em", opacity: 0 },
+                  { letterSpacing: "0.12em", opacity: 1, duration: 1.5, delay: 0.45, ease: "power2.out" }
                 );
               }
             }

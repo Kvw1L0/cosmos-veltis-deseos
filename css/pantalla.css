@@ -527,8 +527,8 @@ body.is-hud-hidden .hud-controls {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 0 40px 6vh;
-  gap: 28px;
+  padding: 0 40px 10vh;
+  gap: 20px;
 }
 
 .finale-overlay.is-hidden {
@@ -538,45 +538,31 @@ body.is-hud-hidden .hud-controls {
 .finale-logo {
   height: clamp(78px, 11vw, 130px);
   width: auto;
-  transform: translateY(-3vh);
+  transform: translateY(-9vh);
   filter: drop-shadow(0 6px 26px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 36px rgba(245, 184, 46, 0.8));
 }
 
 .finale-card {
-  background: linear-gradient(155deg, rgba(8, 7, 6, 0.78) 0%, rgba(20, 12, 4, 0.82) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1.5px solid rgba(245, 184, 46, 0.7);
-  border-radius: 26px;
-  padding: 28px 54px;
-  box-shadow:
-    0 24px 74px rgba(0, 0, 0, 0.88),
-    0 0 58px rgba(245, 184, 46, 0.36),
-    inset 0 0 28px rgba(245, 184, 46, 0.1);
-  max-width: 1020px;
-}
-
-.finale-headline {
-  font-family: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
-  font-size: clamp(2.5rem, 5.2vw, 4.9rem);
-  font-weight: 700;
-  line-height: 1.12;
-  color: var(--text-warm);
-  -webkit-text-stroke: 1px rgba(18, 10, 2, 0.72);
-  text-shadow:
-    0 4px 18px rgba(0, 0, 0, 0.96),
-    0 0 36px rgba(245, 184, 46, 0.72);
+  background: rgba(8, 7, 6, 0.34);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px;
+  padding: 22px 46px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  max-width: 920px;
 }
 
 .finale-subline {
-  margin-top: 12px;
-  font-family: var(--font-display);
-  font-size: clamp(1.05rem, 1.7vw, 1.52rem);
+  margin-top: 0;
+  font-family: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
+  font-size: clamp(2rem, 4.2vw, 3.8rem);
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--gold-bright);
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92), 0 0 24px rgba(245, 184, 46, 0.55);
+  -webkit-text-stroke: 0.8px rgba(18, 10, 2, 0.65);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.92), 0 0 32px rgba(245, 184, 46, 0.65);
 }
 
 /* Bottom HUD + QR Code Block */
