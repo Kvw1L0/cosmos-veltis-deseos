@@ -325,6 +325,7 @@
   let lastFireworksMilestone = 0;
   let ttsEnabled = false;
   let revelationStarted = false;
+  let isGrandFinaleActive = false;
   const revealedWishIds = new Set();
   const activeFlareBursts = [];
 
@@ -738,23 +739,15 @@
   }
 
   function triggerGrandFinaleSequence(customMessage) {
-    // Ocultar de inmediato cualquier cuadro de deseo en pantalla
+    // Bloquear nuevos mensajes y limpiar la pantalla de inmediato antes de iniciar el efecto
+    isGrandFinaleActive = true;
     wishQueue.length = 0;
     clearTimeout(spotlightTimer);
     activeSpotlight = null;
     if (els.spotlightBatchGrid) {
       const existingCards = els.spotlightBatchGrid.querySelectorAll(".wish-spotlight-card");
-      if (existingCards.length > 0) {
-        gsap.killTweensOf(existingCards);
-        gsap.to(existingCards, {
-          opacity: 0,
-          y: 12,
-          duration: 0.35,
-          onComplete: () => {
-            els.spotlightBatchGrid.innerHTML = "";
-          }
-        });
-      }
+      if (existingCards.length > 0) gsap.killTweensOf(existingCards);
+      els.spotlightBatchGrid.innerHTML = "";
     }
 
     finaleSpinBoost = 0.025;
@@ -1401,6 +1394,7 @@
   }
 
   function showSpotlightBatch(wishes, { isIdle = false } = {}) {
+    if (isGrandFinaleActive) return;
     const list = Array.isArray(wishes) ? wishes.filter(Boolean) : [wishes].filter(Boolean);
     if (list.length === 0) return;
 
@@ -1498,7 +1492,7 @@
   }
 
   function processNextInQueue() {
-    if (activeSpotlight || wishQueue.length === 0) return;
+    if (isGrandFinaleActive || activeSpotlight || wishQueue.length === 0) return;
     const item = wishQueue.shift();
     const batch = item.wishes || (item.wish ? [item.wish] : []);
     if (batch.length === 0) {
@@ -1540,7 +1534,7 @@
 
   function startIdleMonitor() {
     setInterval(() => {
-      if (!revelationStarted || activeSpotlight || wishQueue.length > 0) return;
+      if (!revelationStarted || isGrandFinaleActive || activeSpotlight || wishQueue.length > 0) return;
       const revealedList = approvedWishes.filter((w) => revealedWishIds.has(w.id));
       if (revealedList.length === 0) return;
       if (Date.now() - lastActivityTime >= 15000) {
@@ -1771,6 +1765,7 @@
         const winnerWish = approvedWishes.find((w) => w.id === cmd.wishId);
         if (winnerWish) triggerGoldenTicketSequence(winnerWish, cmd.code);
       } else if (cmd.type === "revelation") {
+        isGrandFinaleActive = false;
         revelationStarted = true;
         wishQueue.length = 0;
         const unrevealed = approvedWishes.filter((w) => !revealedWishIds.has(w.id));
@@ -1797,6 +1792,7 @@
         knownApprovedIds.clear();
         revealedWishIds.clear();
         revelationStarted = false;
+        isGrandFinaleActive = false;
         ornamentPositions.clear();
         wishQueue.length = 0;
         clearTimeout(spotlightTimer);
