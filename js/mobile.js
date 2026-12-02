@@ -289,6 +289,8 @@
     selfieThumb: document.getElementById("selfieThumb"),
     selfieStatusText: document.getElementById("selfieStatusText"),
     prepareWishBtn: document.getElementById("prepareWishBtn"),
+    colorMeaningDesc: document.getElementById("colorMeaningDesc"),
+    formationRing: document.getElementById("formationRing"),
     ornamentSphere: document.getElementById("ornamentSphere"),
     ornamentAvatar: document.getElementById("ornamentAvatar"),
     ornamentSymbol: document.getElementById("ornamentSymbol"),
@@ -543,7 +545,7 @@
       }
       state.author = name;
       sessionStorage.setItem("nd_author", name);
-      els.authorDisplay.textContent = name;
+      if (els.authorDisplay) els.authorDisplay.textContent = name;
       goToStep(2);
     }
 
@@ -552,7 +554,9 @@
       if (e.key === "Enter") handleStep1Next();
     });
 
-    els.editAuthorBtn.addEventListener("click", () => goToStep(1));
+    if (els.editAuthorBtn) {
+      els.editAuthorBtn.addEventListener("click", () => goToStep(1));
+    }
 
     // Contador de caracteres
     function updateCharCounter() {
@@ -601,6 +605,21 @@
       els.micBtn.addEventListener("click", () => recorder.toggle());
     }
 
+    const COLOR_MEANINGS = {
+      gold: { title: "Propósito", desc: "La claridad y luz que guía cada uno de nuestros pasos." },
+      purple: { title: "Inspiración", desc: "Las ideas y sueños que nos impulsan a mirar más alto." },
+      red: { title: "Pasión", desc: "La fuerza y el corazón que entregamos en cada desafío." },
+      green: { title: "Cuidado", desc: "El respeto, la salud y el bienestar que compartimos." },
+      cyan: { title: "Innovación", desc: "La curiosidad por crear caminos nuevos y transformadores." },
+      emerald: { title: "Armonía", desc: "La unión y el equilibrio que nos hacen crecer juntos." }
+    };
+
+    function updateColorMeaning(colorKey) {
+      if (!els.colorMeaningDesc) return;
+      const info = COLOR_MEANINGS[colorKey] || COLOR_MEANINGS.gold;
+      els.colorMeaningDesc.innerHTML = `<strong>${info.title}:</strong> ${info.desc}`;
+    }
+
     // Selector de color de esfera
     els.colorPicker.addEventListener("click", (e) => {
       const btn = e.target.closest(".color-option");
@@ -608,6 +627,7 @@
       els.colorPicker.querySelectorAll(".color-option").forEach((b) => b.classList.remove("is-selected"));
       btn.classList.add("is-selected");
       state.color = btn.dataset.color || "gold";
+      updateColorMeaning(state.color);
     });
 
     // Selector de símbolo (si existe)
@@ -687,18 +707,28 @@
       els.spherePreviewText.textContent = `"${msg}"`;
       els.ornamentSphere.className = `ornament-sphere theme-${state.color}`;
       els.ornamentSphere.style.boxShadow = "";
-      gsap.set(els.ornamentSphere, { y: 0, scale: 1, opacity: 1 });
       state.isLaunching = false;
       goToStep(3);
+
+      // Animación mágica de formación de la estrella
+      gsap.killTweensOf(els.ornamentSphere);
+      gsap.fromTo(
+        els.ornamentSphere,
+        { y: 0, scale: 0.14, opacity: 0, rotation: -28 },
+        { y: 0, scale: 1, opacity: 1, rotation: 0, duration: 0.78, ease: "elastic.out(1, 0.62)" }
+      );
+      if (els.formationRing) {
+        gsap.killTweensOf(els.formationRing);
+        gsap.fromTo(
+          els.formationRing,
+          { scale: 1.5, opacity: 0.9 },
+          { scale: 0.55, opacity: 0, duration: 0.65, ease: "power2.out" }
+        );
+      }
       setTimeout(() => {
-        if (state.currentStep === 3 && !state.isLaunching) {
-          gsap.fromTo(
-            els.ornamentSphere,
-            { y: 0 },
-            { y: -18, duration: 0.42, repeat: 1, yoyo: true, ease: "power1.inOut" }
-          );
-        }
-      }, 380);
+        const rect = els.ornamentSphere.getBoundingClientRect();
+        spawnMobileSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, state.color, 20);
+      }, 180);
     });
 
     // Soplar para lanzar (Web Audio AnalyserNode)
@@ -905,6 +935,7 @@
       els.colorPicker.querySelectorAll(".color-option").forEach((b) => {
         b.classList.toggle("is-selected", b.dataset.color === "gold");
       });
+      updateColorMeaning("gold");
       goToStep(1);
     });
   }
@@ -978,10 +1009,10 @@
 
             if (savedWish.status === "pending") {
               els.confirmationMsg.textContent =
-                "Tu deseo fue guardado y se revelará en la constelación tras ser validado.";
+                "Tu deseo fue recibido y se preparará para la constelación.";
             } else {
               els.confirmationMsg.textContent =
-                "Tu estrella se revelará en la constelación durante la cena.";
+                "Guarda este instante… durante la cena, tu estrella cobrará vida en el cielo.";
             }
             goToStep(4);
           } catch {

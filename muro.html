@@ -11,30 +11,23 @@
   <video class="nebula-bg-video" autoplay loop muted playsinline preload="auto" aria-hidden="true">
     <source src="assets/bg/nebula-loop.mp4" type="video/mp4" />
   </video>
+  <video id="starSpriteVideo" src="assets/sprites/star-sprite.mp4" autoplay loop muted playsinline preload="auto" hidden aria-hidden="true"></video>
+  <video id="lensFlareVideo" src="assets/sprites/lens-flare.mp4" muted playsinline preload="auto" hidden aria-hidden="true"></video>
   <canvas id="stageCanvas"></canvas>
 
   <div id="milestoneBanner" class="milestone-banner" aria-live="polite"></div>
 
-  <!-- Recuadro Inferior: Nombre y Deseo al integrarse cada estrella -->
+  <!-- Recuadro(s) Inferiores: Nombre y Deseo al integrarse cada estrella -->
   <div class="wish-spotlight-container" aria-live="polite">
     <div id="floatingReactionsLayer" class="floating-reactions-layer" aria-hidden="true"></div>
-    <article id="spotlightCard" class="wish-spotlight-card">
-      <div class="spotlight-header">
-        <span id="spotlightOrbDot" class="spotlight-orb-dot color-gold"></span>
-        <p id="spotlightAuthor" class="spotlight-author"></p>
-      </div>
-      <blockquote id="spotlightMessage" class="spotlight-message"></blockquote>
-    </article>
+    <div id="spotlightBatchGrid" class="spotlight-batch-grid"></div>
   </div>
 
   <!-- HUD Minimalista -->
   <div class="stage-hud">
     <header class="hud-top hud-top-centered">
       <div class="hud-brand-lockup">
-        <svg class="veltis-mark" width="32" height="28" viewBox="0 0 64 56" fill="none" aria-hidden="true">
-          <path d="M4 4H60L32 52L4 4Z" stroke="#F5B82E" stroke-width="3.5"/>
-          <path d="M21 15L32 35L43 15" stroke="#F5B82E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+        <img src="assets/logo-veltis.png" alt="Veltis" class="veltis-logo-img" />
         <h1 class="hud-title">C O N S T E L A C I Ó N &nbsp; <span>D E &nbsp; D E S E O S</span></h1>
       </div>
     </header>

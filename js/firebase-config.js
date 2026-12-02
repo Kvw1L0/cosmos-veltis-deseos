@@ -320,9 +320,11 @@ function containsBlockedWords(text) {
         lastCommandState.goldenTicketTs = cmds.goldenTicket.timestamp;
         commandListeners.forEach((cb) => cb({ type: "goldenTicket", wishId: cmds.goldenTicket.wishId, code: cmds.goldenTicket.code, timestamp: cmds.goldenTicket.timestamp }));
       }
-      if (cmds.revelation && cmds.revelation > lastCommandState.revelation) {
-        lastCommandState.revelation = cmds.revelation;
-        commandListeners.forEach((cb) => cb({ type: "revelation", timestamp: cmds.revelation }));
+      const revTs = typeof cmds.revelation === "object" ? cmds.revelation?.timestamp : cmds.revelation;
+      const revBatch = typeof cmds.revelation === "object" ? (cmds.revelation?.batchSize || 1) : 1;
+      if (revTs && revTs > lastCommandState.revelation) {
+        lastCommandState.revelation = revTs;
+        commandListeners.forEach((cb) => cb({ type: "revelation", batchSize: revBatch, timestamp: revTs }));
       }
       if (cmds.reset && cmds.reset > lastCommandState.reset) {
         lastCommandState.reset = cmds.reset;
@@ -438,10 +440,10 @@ function containsBlockedWords(text) {
         state.settings.cocktailSealed = Boolean(enabled);
         writeState(state);
       },
-      async triggerRevelation() {
+      async triggerRevelation(batchSize = 1) {
         const state = readState();
         state.settings.cocktailSealed = false;
-        state.commands.revelation = Date.now();
+        state.commands.revelation = { timestamp: Date.now(), batchSize };
         writeState(state, "command");
       },
       async setActiveWish(wishId) {
@@ -619,9 +621,11 @@ function containsBlockedWords(text) {
               commandBaseline.goldenTicketTs = cmds.goldenTicket.timestamp;
               cb({ type: "goldenTicket", wishId: cmds.goldenTicket.wishId, code: cmds.goldenTicket.code, timestamp: cmds.goldenTicket.timestamp });
             }
-            if (cmds.revelation && cmds.revelation > commandBaseline.revelation) {
-              commandBaseline.revelation = cmds.revelation;
-              cb({ type: "revelation", timestamp: cmds.revelation });
+            const revTs = typeof cmds.revelation === "object" ? cmds.revelation?.timestamp : cmds.revelation;
+            const revBatch = typeof cmds.revelation === "object" ? (cmds.revelation?.batchSize || 1) : 1;
+            if (revTs && revTs > commandBaseline.revelation) {
+              commandBaseline.revelation = revTs;
+              cb({ type: "revelation", batchSize: revBatch, timestamp: revTs });
             }
             if (cmds.reset && cmds.reset > commandBaseline.reset) {
               commandBaseline.reset = cmds.reset;
@@ -682,10 +686,10 @@ function containsBlockedWords(text) {
         await ensureInit();
         await fbDb.update(fbDb.ref(db, "settings"), { cocktailSealed: Boolean(enabled) });
       },
-      async triggerRevelation() {
+      async triggerRevelation(batchSize = 1) {
         await ensureInit();
         await fbDb.update(fbDb.ref(db, "settings"), { cocktailSealed: false });
-        await fbDb.update(fbDb.ref(db, "commands"), { revelation: Date.now() });
+        await fbDb.update(fbDb.ref(db, "commands"), { revelation: { timestamp: Date.now(), batchSize } });
       },
       async setActiveWish(wishId) {
         await ensureInit();

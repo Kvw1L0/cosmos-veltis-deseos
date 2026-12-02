@@ -286,6 +286,9 @@
     thermoNextText: document.getElementById("thermoNextText"),
     thermoPercent: document.getElementById("thermoPercent"),
     spotlightCard: document.getElementById("spotlightCard"),
+    spotlightBatchGrid: document.getElementById("spotlightBatchGrid"),
+    starSpriteVideo: document.getElementById("starSpriteVideo"),
+    lensFlareVideo: document.getElementById("lensFlareVideo"),
     spotlightAvatar: document.getElementById("spotlightAvatar"),
     floatingReactionsLayer: document.getElementById("floatingReactionsLayer"),
     spotlightOrbDot: document.getElementById("spotlightOrbDot"),
@@ -313,6 +316,7 @@
   let ttsEnabled = false;
   let revelationStarted = false;
   const revealedWishIds = new Set();
+  const activeFlareBursts = [];
   let skyFlashAlpha = 0;
   let treePulseBoost = 0;
   let finaleSpinBoost = 0;
@@ -1013,43 +1017,76 @@
       }
     }
 
-    // Estrellas brillantes de cada deseo aprobado
+    // Estrellas brillantes de cada deseo revelado (sprite óptico + halo de color)
+    const starVideoReady = els.starSpriteVideo && els.starSpriteVideo.readyState >= 2;
+    const flareVideoReady = els.lensFlareVideo && els.lensFlareVideo.readyState >= 2;
+
     for (const { wish, proj } of projectedOrbs) {
       const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
-      const isHighlighted = activeSpotlight && activeSpotlight.wish.id === wish.id;
-      const baseR = isHighlighted ? 16 + Math.sin(frameTick * 0.14) * 3.2 : 9.2 + Math.sin(frameTick * 0.05 + proj.x) * 1.1;
-      const depthAlpha = proj.depth < -0.25 ? 0.6 : 0.98;
+      const isHighlighted = activeSpotlight && activeSpotlight.wishIds && activeSpotlight.wishIds.has(wish.id);
+      const baseR = isHighlighted ? 18 + Math.sin(frameTick * 0.14) * 3.4 : 10 + Math.sin(frameTick * 0.05 + proj.x) * 1.3;
+      const depthAlpha = proj.depth < -0.25 ? 0.65 : 0.98;
 
-      // Haz de luz hacia la postal si está destacada
+      // Haz de luz hacia el recuadro inferior si está destacada
       if (isHighlighted) {
-        const beamGrad = ctx.createLinearGradient(proj.x, proj.y, W * 0.5, H * 0.72);
-        beamGrad.addColorStop(0, `rgba(${colorCfg.rgb}, 0.42)`);
+        const beamGrad = ctx.createLinearGradient(proj.x, proj.y, W * 0.5, H * 0.78);
+        beamGrad.addColorStop(0, `rgba(${colorCfg.rgb}, 0.45)`);
         beamGrad.addColorStop(1, `rgba(${colorCfg.rgb}, 0)`);
         ctx.beginPath();
         ctx.moveTo(proj.x, proj.y);
-        ctx.lineTo(W * 0.5, H * 0.72);
+        ctx.lineTo(W * 0.5, H * 0.78);
         ctx.strokeStyle = beamGrad;
         ctx.lineWidth = 2.2;
         ctx.stroke();
       }
 
-      // Halo estelar
-      const orbGlow = ctx.createRadialGradient(proj.x, proj.y, 1, proj.x, proj.y, baseR * 3.1);
-      orbGlow.addColorStop(0, `rgba(${colorCfg.rgb}, ${isHighlighted ? 0.95 : 0.55 * depthAlpha})`);
+      // Halo estelar de color
+      const orbGlow = ctx.createRadialGradient(proj.x, proj.y, 1, proj.x, proj.y, baseR * 3.3);
+      orbGlow.addColorStop(0, `rgba(${colorCfg.rgb}, ${isHighlighted ? 0.98 : 0.62 * depthAlpha})`);
       orbGlow.addColorStop(1, `rgba(${colorCfg.rgb}, 0)`);
       ctx.fillStyle = orbGlow;
       ctx.beginPath();
-      ctx.arc(proj.x, proj.y, baseR * 3.1, 0, Math.PI * 2);
+      ctx.arc(proj.x, proj.y, baseR * 3.3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Destello de estrella de 4 puntas
-      drawStar(proj.x, proj.y, 4, baseR * 1.45, baseR * 0.36, `rgba(${colorCfg.rgb}, ${depthAlpha})`);
+      if (starVideoReady) {
+        const spriteSize = baseR * (isHighlighted ? 5.6 : 4.2);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = isHighlighted ? 1 : depthAlpha * 0.9;
+        ctx.drawImage(els.starSpriteVideo, proj.x - spriteSize * 0.5, proj.y - spriteSize * 0.5, spriteSize, spriteSize);
+        ctx.restore();
+      } else {
+        drawStar(proj.x, proj.y, 4, baseR * 1.45, baseR * 0.36, `rgba(${colorCfg.rgb}, ${depthAlpha})`);
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, baseR * 0.42, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 252, 240, ${depthAlpha})`;
+        ctx.fill();
+      }
+    }
 
-      // Núcleo incandescente
-      ctx.beginPath();
-      ctx.arc(proj.x, proj.y, baseR * 0.42, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 252, 240, ${depthAlpha})`;
-      ctx.fill();
+    // Destellos anamórficos (Lens Flare) al integrarse estrellas
+    const nowMs = Date.now();
+    for (let i = activeFlareBursts.length - 1; i >= 0; i--) {
+      const burst = activeFlareBursts[i];
+      const elapsed = nowMs - burst.createdAt;
+      if (elapsed >= burst.duration) {
+        activeFlareBursts.splice(i, 1);
+        continue;
+      }
+      const targetOrb = projectedOrbs.find((o) => o.wish.id === burst.wishId);
+      if (!targetOrb) continue;
+      const t = elapsed / burst.duration;
+      const alpha = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
+      if (flareVideoReady) {
+        const fw = Math.min(W, H) * 0.34;
+        const fh = fw * 0.62;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.drawImage(els.lensFlareVideo, targetOrb.proj.x - fw * 0.5, targetOrb.proj.y - fh * 0.5, fw, fh);
+        ctx.restore();
+      }
     }
 
     // Núcleo Galáctico Espiral (sin sol; nebulosa luminosa audio-reactiva)
@@ -1184,24 +1221,40 @@
     return 8000;
   }
 
-  function showSpotlightCard(wish, { isIdle = false, badgeLabel = "Nuevo Deseo" } = {}) {
-    activeSpotlight = { wish, isIdle };
+  function triggerLensFlareForWish(wishId) {
+    activeFlareBursts.push({ wishId, createdAt: Date.now(), duration: 1900 });
+    if (els.lensFlareVideo) {
+      try {
+        els.lensFlareVideo.currentTime = 0;
+        els.lensFlareVideo.play().catch(() => {});
+      } catch {
+        // Ignore autoplay restrictions
+      }
+    }
+  }
+
+  function showSpotlightBatch(wishes, { isIdle = false } = {}) {
+    const list = Array.isArray(wishes) ? wishes.filter(Boolean) : [wishes].filter(Boolean);
+    if (list.length === 0) return;
+
+    const wishIds = new Set(list.map((w) => w.id));
+    activeSpotlight = { wish: list[0], wishIds, isIdle };
     lastActivityTime = Date.now();
     window.NocheDeseosDB.setActiveStageState({
-      activeWishId: wish.id,
-      activeWishAuthor: wish.author,
+      activeWishId: list[0].id,
+      activeWishAuthor: list[0].author,
       queueLength: wishQueue.length
     });
 
-    const card = els.spotlightCard;
-    if (ttsEnabled && !isIdle) {
-      sound.speakWish(wish);
+    if (ttsEnabled && !isIdle && list.length === 1) {
+      sound.speakWish(list[0]);
     }
 
     clearTimeout(spotlightTimer);
-    const displayDuration = isIdle ? 8000 : getAdaptiveDurationMs();
+    const displayDuration = isIdle ? 7500 : (list.length > 1 ? 6000 : getAdaptiveDurationMs());
+    const grid = els.spotlightBatchGrid;
 
-    if (!card) {
+    if (!grid) {
       spotlightTimer = setTimeout(() => {
         activeSpotlight = null;
         window.NocheDeseosDB.setActiveStageState({
@@ -1215,44 +1268,51 @@
       return;
     }
 
-    card.classList.remove("is-finale-mode");
-    card.classList.toggle("is-idle-mode", isIdle);
-    if (els.spotlightAvatar) {
-      if (wish.avatar) {
-        els.spotlightAvatar.src = wish.avatar;
-        els.spotlightAvatar.classList.remove("is-hidden");
-      } else {
-        els.spotlightAvatar.classList.add("is-hidden");
-      }
-    }
-    if (els.spotlightOrbDot) {
-      els.spotlightOrbDot.className = `spotlight-orb-dot color-${wish.color || "gold"}`;
-    }
-    if (els.spotlightBadgeText) {
-      els.spotlightBadgeText.textContent = badgeLabel;
-    }
-    els.spotlightMessage.textContent = `“${wish.message}”`;
-    els.spotlightAuthor.textContent = wish.author;
+    grid.innerHTML = "";
+    const cards = list.map((w) => {
+      const card = document.createElement("article");
+      card.className = "wish-spotlight-card";
+      if (isIdle) card.classList.add("is-idle-mode");
 
-    if (ttsEnabled && !isIdle) {
-      sound.speakWish(wish);
-    }
+      const header = document.createElement("div");
+      header.className = "spotlight-header";
 
-    gsap.killTweensOf(card);
+      const dot = document.createElement("span");
+      dot.className = `spotlight-orb-dot color-${w.color || "gold"}`;
+
+      const authorEl = document.createElement("p");
+      authorEl.className = "spotlight-author";
+      authorEl.textContent = w.author;
+
+      header.appendChild(dot);
+      header.appendChild(authorEl);
+
+      const msgEl = document.createElement("blockquote");
+      msgEl.className = "spotlight-message";
+      msgEl.textContent = `“${w.message}”`;
+
+      card.appendChild(header);
+      card.appendChild(msgEl);
+      grid.appendChild(card);
+      return card;
+    });
+
+    gsap.killTweensOf(cards);
     gsap.fromTo(
-      card,
-      { opacity: 0, y: 34, scale: 0.94 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }
+      cards,
+      { opacity: 0, y: 28, scale: 0.95 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.12, ease: "power3.out" }
     );
 
     spotlightTimer = setTimeout(() => {
-      gsap.to(card, {
+      gsap.to(cards, {
         opacity: 0,
-        y: -16,
+        y: -14,
         scale: 0.97,
-        duration: 0.45,
+        duration: 0.42,
         ease: "power2.in",
         onComplete: () => {
+          grid.innerHTML = "";
           activeSpotlight = null;
           window.NocheDeseosDB.setActiveStageState({
             activeWishId: null,
@@ -1266,26 +1326,48 @@
     }, displayDuration);
   }
 
+  function showSpotlightCard(wish, opts = {}) {
+    showSpotlightBatch([wish], opts);
+  }
+
   function processNextInQueue() {
     if (activeSpotlight || wishQueue.length === 0) return;
     const item = wishQueue.shift();
+    const batch = item.wishes || (item.wish ? [item.wish] : []);
+    if (batch.length === 0) {
+      processNextInQueue();
+      return;
+    }
+
     lastActivityTime = Date.now();
-    activeSpotlight = { wish: item.wish, isIdle: item.isIdle };
+    activeSpotlight = {
+      wish: batch[0],
+      wishIds: new Set(batch.map((w) => w.id)),
+      isIdle: item.isIdle
+    };
 
     sound.playChime();
-    launchCometForWish(item.wish, () => {
-      if (!revelationStarted) {
-        activeSpotlight = null;
-        lastActivityTime = Date.now();
-        processNextInQueue();
-        return;
-      }
-      // Integrar la estrella en la constelación y mostrar el recuadro inferior
-      revealedWishIds.add(item.wish.id);
-      showSpotlightCard(item.wish, {
-        isIdle: item.isIdle,
-        badgeLabel: item.badgeLabel || "Constelación"
-      });
+    let completed = 0;
+    batch.forEach((w, idx) => {
+      setTimeout(() => {
+        launchCometForWish(w, () => {
+          if (!revelationStarted) {
+            completed += 1;
+            if (completed === batch.length) {
+              activeSpotlight = null;
+              lastActivityTime = Date.now();
+              processNextInQueue();
+            }
+            return;
+          }
+          revealedWishIds.add(w.id);
+          triggerLensFlareForWish(w.id);
+          completed += 1;
+          if (completed === batch.length) {
+            showSpotlightBatch(batch, { isIdle: item.isIdle });
+          }
+        });
+      }, idx * 240);
     });
   }
 
@@ -1514,11 +1596,14 @@
       } else if (cmd.type === "revelation") {
         revelationStarted = true;
         wishQueue.length = 0;
-        approvedWishes
-          .filter((w) => !revealedWishIds.has(w.id))
-          .forEach((w) => {
-            wishQueue.push({ wish: w, isIdle: false, badgeLabel: "Constelación" });
+        const unrevealed = approvedWishes.filter((w) => !revealedWishIds.has(w.id));
+        const batchSize = Math.max(1, Number(cmd.batchSize) || 1);
+        for (let i = 0; i < unrevealed.length; i += batchSize) {
+          wishQueue.push({
+            wishes: unrevealed.slice(i, i + batchSize),
+            isIdle: false
           });
+        }
         processNextInQueue();
       } else if (cmd.type === "grandFinale") {
         triggerGrandFinaleSequence(cmd.message);

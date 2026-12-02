@@ -25,11 +25,11 @@
   --text-muted: rgba(248, 246, 240, 0.72);
   --text-dim: rgba(248, 246, 240, 0.48);
 
-  /* Glassmorphism */
-  --glass-bg: rgba(10, 9, 8, 0.72);
+  /* Glassmorphism + Golden Glow */
+  --glass-bg: rgba(10, 9, 8, 0.74);
   --glass-bg-strong: rgba(8, 7, 6, 0.9);
   --glass-blur: blur(14px);
-  --glass-shadow: 0 14px 44px rgba(0, 0, 0, 0.72), 0 0 28px rgba(245, 184, 46, 0.1);
+  --glass-shadow: 0 14px 44px rgba(0, 0, 0, 0.72), 0 0 34px rgba(245, 184, 46, 0.24), inset 0 0 20px rgba(245, 184, 46, 0.08);
 
   /* Typography */
   --font-display: 'Montserrat', 'Outfit', sans-serif;
@@ -65,7 +65,7 @@ html, body {
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--gold-border);
+  border: 1.5px solid rgba(245, 184, 46, 0.55);
   border-radius: var(--radius-lg);
   box-shadow: var(--glass-shadow);
 }

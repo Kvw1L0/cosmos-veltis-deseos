@@ -38,6 +38,7 @@
     fireworksBtn: document.getElementById("fireworksBtn"),
     goldenTicketBtn: document.getElementById("goldenTicketBtn"),
     revelationBtn: document.getElementById("revelationBtn"),
+    revelationBatchBtn: document.getElementById("revelationBatchBtn"),
     grandFinaleBtn: document.getElementById("grandFinaleBtn"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     resetTreeBtn: document.getElementById("resetTreeBtn"),
@@ -244,19 +245,26 @@
       );
     });
 
-    // Iniciar Revelación (Cena)
-    els.revelationBtn.addEventListener("click", async () => {
+    // Iniciar Revelación (1 a 1 o de a 3)
+    async function startRevelation(batchSize) {
       const approvedCount = allWishes.filter((w) => w.status === "approved").length;
       if (approvedCount === 0) {
         window.NDModal.alert("No hay estrellas aprobadas para revelar.", { title: "Sin estrellas", icon: "✨" });
         return;
       }
-      await window.NocheDeseosDB.triggerRevelation();
+      await window.NocheDeseosDB.triggerRevelation(batchSize);
       window.NDModal.alert(
-        `Se desbloquearon ${approvedCount} estrellas para proyectarse en secuencia sobre el muro de la cena.`,
+        batchSize > 1
+          ? `Se desbloquearon ${approvedCount} estrellas para proyectarse en grupos de ${batchSize}.`
+          : `Se desbloquearon ${approvedCount} estrellas para proyectarse una a una.`,
         { title: "¡Revelación Iniciada!", icon: "✨", variant: "success" }
       );
-    });
+    }
+
+    els.revelationBtn.addEventListener("click", () => startRevelation(1));
+    if (els.revelationBatchBtn) {
+      els.revelationBatchBtn.addEventListener("click", () => startRevelation(3));
+    }
 
     // Control de Escenario: Gran Final
     els.grandFinaleBtn.addEventListener("click", async () => {
