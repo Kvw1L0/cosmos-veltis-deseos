@@ -332,8 +332,6 @@
   const revealedWishIds = new Set();
   const activeFlareBursts = [];
   const shockwaves = [];
-  const goldenRain = [];
-  let goldenRainUntil = 0;
 
   // Cordillera Rinconada silhouette
   const cordilleraImg = new Image();
@@ -804,7 +802,6 @@
                 { x: centerX, y: centerY, r: 12, maxR, speed: 20, lineWidth: 5.5, alpha: 0.95 },
                 { x: centerX, y: centerY, r: 4, maxR: maxR * 0.9, speed: 13.5, lineWidth: 2.8, alpha: 0.72 }
               );
-              goldenRainUntil = Date.now() + 14000;
               launchFireworksSequence(24);
 
               if (els.finaleOverlay && els.finaleSubline) {
@@ -1303,39 +1300,6 @@
       ctx.strokeStyle = `rgba(255, 224, 140, ${a})`;
       ctx.lineWidth = sw.lineWidth * (1 - progress * 0.5);
       ctx.stroke();
-      ctx.restore();
-    }
-
-    // Lluvia Dorada (Golden Ember Rain) post-supernova
-    if (Date.now() < goldenRainUntil && goldenRain.length < 160) {
-      for (let n = 0; n < 3; n++) {
-        goldenRain.push({
-          x: Math.random() * W,
-          y: -12 - Math.random() * 40,
-          vy: 1.1 + Math.random() * 1.9,
-          swayPhase: Math.random() * Math.PI * 2,
-          size: 8 + Math.random() * 14,
-          alpha: 0.45 + Math.random() * 0.45
-        });
-      }
-    }
-    if (goldenRain.length > 0) {
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      const rainSprite = getBokehSprite("255, 217, 125");
-      for (let i = goldenRain.length - 1; i >= 0; i--) {
-        const g = goldenRain[i];
-        g.y += g.vy;
-        g.swayPhase += 0.03;
-        g.x += Math.sin(g.swayPhase) * 0.55;
-        if (g.y > H + 20) {
-          goldenRain.splice(i, 1);
-          continue;
-        }
-        const fadeOut = g.y > H * 0.8 ? Math.max(0, 1 - (g.y - H * 0.8) / (H * 0.2)) : 1;
-        ctx.globalAlpha = g.alpha * fadeOut;
-        ctx.drawImage(rainSprite, g.x - g.size * 0.5, g.y - g.size * 0.5, g.size, g.size);
-      }
       ctx.restore();
     }
 
@@ -1883,8 +1847,6 @@
         revealedWishIds.clear();
         revelationStarted = false;
         isGrandFinaleActive = false;
-        goldenRainUntil = 0;
-        goldenRain.length = 0;
         shockwaves.length = 0;
         if (els.finaleOverlay) els.finaleOverlay.classList.add("is-hidden");
         ornamentPositions.clear();
