@@ -809,7 +809,7 @@
 
               if (els.finaleOverlay && els.finaleHeadline && els.finaleSubline) {
                 els.finaleHeadline.textContent = customMessage || "¡Lo que haces importa!";
-                els.finaleSubline.textContent = `${approvedWishes.length} estrellas brillando juntas`;
+                els.finaleSubline.textContent = `${approvedWishes.length} sueños brillando`;
                 els.finaleOverlay.classList.remove("is-hidden");
                 gsap.killTweensOf([els.finaleOverlay, els.finaleHeadline, els.finaleSubline]);
                 gsap.fromTo(

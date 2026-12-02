@@ -522,8 +522,8 @@ body.is-hud-hidden .hud-controls {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 0 40px;
-  gap: 18px;
+  padding: 0 40px 6vh;
+  gap: 28px;
 }
 
 .finale-overlay.is-hidden {
@@ -531,29 +531,47 @@ body.is-hud-hidden .hud-controls {
 }
 
 .finale-logo {
-  height: clamp(46px, 6.5vw, 76px);
+  height: clamp(78px, 11vw, 130px);
   width: auto;
-  filter: drop-shadow(0 0 28px rgba(245, 184, 46, 0.75));
+  transform: translateY(-3vh);
+  filter: drop-shadow(0 6px 26px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 36px rgba(245, 184, 46, 0.8));
+}
+
+.finale-card {
+  background: linear-gradient(155deg, rgba(8, 7, 6, 0.78) 0%, rgba(20, 12, 4, 0.82) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1.5px solid rgba(245, 184, 46, 0.7);
+  border-radius: 26px;
+  padding: 28px 54px;
+  box-shadow:
+    0 24px 74px rgba(0, 0, 0, 0.88),
+    0 0 58px rgba(245, 184, 46, 0.36),
+    inset 0 0 28px rgba(245, 184, 46, 0.1);
+  max-width: 1020px;
 }
 
 .finale-headline {
   font-family: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
-  font-size: clamp(2.1rem, 4.6vw, 4.4rem);
+  font-size: clamp(2.5rem, 5.2vw, 4.9rem);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.12;
   color: var(--text-warm);
-  text-shadow: 0 4px 32px rgba(0, 0, 0, 0.9), 0 0 42px rgba(245, 184, 46, 0.65);
-  max-width: 980px;
+  -webkit-text-stroke: 1px rgba(18, 10, 2, 0.72);
+  text-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.96),
+    0 0 36px rgba(245, 184, 46, 0.72);
 }
 
 .finale-subline {
+  margin-top: 12px;
   font-family: var(--font-display);
-  font-size: clamp(0.95rem, 1.5vw, 1.35rem);
-  font-weight: 500;
-  letter-spacing: 0.16em;
+  font-size: clamp(1.05rem, 1.7vw, 1.52rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--gold-bright);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85), 0 0 20px rgba(245, 184, 46, 0.45);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.92), 0 0 24px rgba(245, 184, 46, 0.55);
 }
 
 /* Bottom HUD + QR Code Block */
