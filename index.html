@@ -46,7 +46,7 @@
 
       <!-- PASO 2: Color, Simbología y Deseo -->
       <article id="step2" class="step-card glass-panel is-hidden">
-        <h2 class="step-heading">Crea tu estrella</h2>
+        <h2 id="step2Heading" class="step-heading">Crea tu estrella</h2>
 
         <div class="field-group">
           <span class="field-label field-label-center">Elige el color de tu estrella</span>
@@ -83,7 +83,7 @@
 
         <div class="field-group">
           <div class="field-label field-label-split">
-            <label for="wishInput">Ahora escribe tu deseo</label>
+            <label id="wishLabel" for="wishInput">Ahora escribe tu deseo</label>
             <span id="charCounter" class="char-counter">0 / 140</span>
           </div>
           <div class="textarea-wrap">
@@ -122,11 +122,13 @@
             <span>▲</span>
             <span>▲</span>
           </div>
-          <span>Desliza hacia arriba para lanzar</span>
+          <span id="swipeCueText">Desliza hacia arriba para lanzar</span>
         </div>
 
         <div id="launchTrack" class="launch-track">
+          <div id="formationCore" class="formation-core" aria-hidden="true"></div>
           <div id="formationRing" class="formation-ring" aria-hidden="true"></div>
+          <div id="formationRingOuter" class="formation-ring formation-ring-outer" aria-hidden="true"></div>
           <div class="launch-aura" aria-hidden="true"></div>
           <div id="ornamentSphere" class="ornament-sphere theme-gold" role="button" tabindex="0" aria-label="Desliza hacia arriba para lanzar tu deseo">
             <div class="ornament-cap" aria-hidden="true"></div>
@@ -144,7 +146,7 @@
       <!-- PASO 4: Confirmación -->
       <article id="step4" class="step-card glass-panel is-hidden" style="text-align: center;">
         <div class="success-icon">✦</div>
-        <h2 class="step-heading">Deseo enviado</h2>
+        <h2 id="step4Heading" class="step-heading">Deseo enviado</h2>
         <p id="confirmationMsg" class="step-subtitle">
           Guarda este instante… durante la cena, tu estrella cobrará vida en el cielo.
         </p>

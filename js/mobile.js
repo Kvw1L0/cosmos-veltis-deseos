@@ -290,7 +290,13 @@
     selfieStatusText: document.getElementById("selfieStatusText"),
     prepareWishBtn: document.getElementById("prepareWishBtn"),
     colorMeaningDesc: document.getElementById("colorMeaningDesc"),
+    step2Heading: document.getElementById("step2Heading"),
+    wishLabel: document.getElementById("wishLabel"),
+    swipeCueText: document.getElementById("swipeCueText"),
+    step4Heading: document.getElementById("step4Heading"),
+    formationCore: document.getElementById("formationCore"),
     formationRing: document.getElementById("formationRing"),
+    formationRingOuter: document.getElementById("formationRingOuter"),
     ornamentSphere: document.getElementById("ornamentSphere"),
     ornamentAvatar: document.getElementById("ornamentAvatar"),
     ornamentSymbol: document.getElementById("ornamentSymbol"),
@@ -532,12 +538,27 @@
       els.authorInput.value = state.author;
     }
 
+    function getFirstName(fullName) {
+      const first = String(fullName || "").trim().split(/\s+/)[0] || "";
+      if (!first) return "";
+      return first.charAt(0).toUpperCase() + first.slice(1);
+    }
+
+    function applyPersonalization(fullName) {
+      const firstName = getFirstName(fullName);
+      if (!firstName) return;
+      if (els.step2Heading) els.step2Heading.textContent = `${firstName}, crea tu estrella`;
+      if (els.wishLabel) els.wishLabel.textContent = `${firstName}, escribe tu deseo`;
+      if (els.swipeCueText) els.swipeCueText.textContent = `${firstName}, desliza hacia arriba para lanzar`;
+      if (els.step4Heading) els.step4Heading.textContent = `¡Deseo enviado, ${firstName}!`;
+    }
+
     // Paso 1 -> Paso 2
     function handleStep1Next() {
       MobileSound.unlock();
       const name = els.authorInput.value.trim();
       if (!name) {
-        window.NDModal.alert("Por favor ingresa tu nombre o el de tu equipo para continuar.", {
+        window.NDModal.alert("Por favor ingresa tu nombre para continuar.", {
           title: "Falta tu nombre",
           icon: "✦"
         });
@@ -546,6 +567,7 @@
       state.author = name;
       sessionStorage.setItem("nd_author", name);
       if (els.authorDisplay) els.authorDisplay.textContent = name;
+      applyPersonalization(name);
       goToStep(2);
     }
 
@@ -710,25 +732,46 @@
       state.isLaunching = false;
       goToStep(3);
 
-      // Animación mágica de formación de la estrella
+      // Animación espectacular de formación de la estrella
       gsap.killTweensOf(els.ornamentSphere);
-      gsap.fromTo(
-        els.ornamentSphere,
-        { y: 0, scale: 0.14, opacity: 0, rotation: -28 },
-        { y: 0, scale: 1, opacity: 1, rotation: 0, duration: 0.78, ease: "elastic.out(1, 0.62)" }
-      );
+      gsap.set(els.ornamentSphere, { y: 0, scale: 0.05, opacity: 0, rotation: -65 });
+      if (els.formationCore) {
+        gsap.killTweensOf(els.formationCore);
+        gsap.fromTo(
+          els.formationCore,
+          { scale: 0.2, opacity: 0 },
+          { scale: 2.2, opacity: 1, duration: 0.38, yoyo: true, repeat: 1, ease: "power2.out" }
+        );
+      }
       if (els.formationRing) {
         gsap.killTweensOf(els.formationRing);
         gsap.fromTo(
           els.formationRing,
-          { scale: 1.5, opacity: 0.9 },
-          { scale: 0.55, opacity: 0, duration: 0.65, ease: "power2.out" }
+          { scale: 1.75, opacity: 0.95, rotation: 0 },
+          { scale: 0.35, opacity: 0, rotation: 90, duration: 0.72, ease: "power3.out" }
         );
       }
+      if (els.formationRingOuter) {
+        gsap.killTweensOf(els.formationRingOuter);
+        gsap.fromTo(
+          els.formationRingOuter,
+          { scale: 0.35, opacity: 0.85, rotation: 0 },
+          { scale: 1.45, opacity: 0, rotation: -120, duration: 0.85, delay: 0.12, ease: "power2.out" }
+        );
+      }
+      gsap.to(els.ornamentSphere, {
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        rotation: 0,
+        duration: 0.95,
+        delay: 0.22,
+        ease: "elastic.out(1, 0.58)"
+      });
       setTimeout(() => {
         const rect = els.ornamentSphere.getBoundingClientRect();
-        spawnMobileSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, state.color, 20);
-      }, 180);
+        spawnMobileSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, state.color, 36);
+      }, 240);
     });
 
     // Soplar para lanzar (Web Audio AnalyserNode)
@@ -1007,12 +1050,16 @@
             state.myWishIds.push(savedWish.id);
             localStorage.setItem("nd_my_wish_ids", JSON.stringify(state.myWishIds));
 
+            const firstName = String(state.author || "").trim().split(/\s+/)[0] || "";
+            const firstCap = firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1) : "";
             if (savedWish.status === "pending") {
-              els.confirmationMsg.textContent =
-                "Tu deseo fue recibido y se preparará para la constelación.";
+              els.confirmationMsg.textContent = firstCap
+                ? `${firstCap}, tu deseo fue recibido y se preparará para la constelación.`
+                : "Tu deseo fue recibido y se preparará para la constelación.";
             } else {
-              els.confirmationMsg.textContent =
-                "Guarda este instante… durante la cena, tu estrella cobrará vida en el cielo.";
+              els.confirmationMsg.textContent = firstCap
+                ? `Guarda este instante, ${firstCap}… durante la cena, tu estrella cobrará vida en el cielo.`
+                : "Guarda este instante… durante la cena, tu estrella cobrará vida en el cielo.";
             }
             goToStep(4);
           } catch {

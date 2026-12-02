@@ -37,6 +37,7 @@
     metricApproved: document.getElementById("metricApproved"),
     metricRejected: document.getElementById("metricRejected"),
     sendTestBtn: document.getElementById("sendTestBtn"),
+    simulate100Btn: document.getElementById("simulate100Btn"),
     fireworksBtn: document.getElementById("fireworksBtn"),
     goldenTicketBtn: document.getElementById("goldenTicketBtn"),
     revelationBtn: document.getElementById("revelationBtn"),
@@ -232,6 +233,42 @@
       sampleIdx += 1;
       await window.NocheDeseosDB.addWish(sample);
     });
+
+    // Stress Test: Simular 100 deseos
+    if (els.simulate100Btn) {
+      els.simulate100Btn.addEventListener("click", async () => {
+        els.simulate100Btn.disabled = true;
+        const originalText = els.simulate100Btn.textContent;
+        els.simulate100Btn.textContent = "⏳ Generando 100...";
+        const colors = ["gold", "purple", "red", "green", "cyan", "emerald"];
+        const firstNames = [
+          "Camila", "Matías", "Sofía", "Lucas", "Valentina", "Sebastián", "Martina", "Diego",
+          "Francisca", "Joaquín", "Antonia", "Nicolás", "Constanza", "Tomás", "Isidora", "Benjamín"
+        ];
+        try {
+          const items = Array.from({ length: 100 }, (_, i) => {
+            const base = SAMPLE_WISHES[i % SAMPLE_WISHES.length];
+            const name = firstNames[i % firstNames.length];
+            return {
+              author: `${name} #${i + 1}`,
+              message: base.message,
+              color: colors[i % colors.length]
+            };
+          });
+          for (let i = 0; i < items.length; i += 20) {
+            await Promise.all(items.slice(i, i + 20).map((item) => window.NocheDeseosDB.addWish(item)));
+          }
+          window.NDModal.alert("Se cargaron 100 deseos de prueba correctamente.", {
+            title: "Stress Test Listo",
+            icon: "⚡",
+            variant: "success"
+          });
+        } finally {
+          els.simulate100Btn.disabled = false;
+          els.simulate100Btn.textContent = originalText;
+        }
+      });
+    }
 
     // Control de Escenario: Fuegos Artificiales
     els.fireworksBtn.addEventListener("click", async () => {

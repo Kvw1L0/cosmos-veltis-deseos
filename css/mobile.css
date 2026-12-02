@@ -485,6 +485,17 @@ body.mobile-body {
   animation: spinSlow 16s linear infinite;
 }
 
+.formation-core {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #ffe699 45%, rgba(245, 184, 46, 0) 75%);
+  box-shadow: 0 0 60px rgba(255, 240, 180, 0.95);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .formation-ring {
   position: absolute;
   width: 220px;
@@ -494,6 +505,12 @@ body.mobile-body {
   box-shadow: 0 0 36px rgba(245, 184, 46, 0.75);
   opacity: 0;
   pointer-events: none;
+}
+
+.formation-ring-outer {
+  width: 250px;
+  height: 250px;
+  border: 1.5px dashed rgba(255, 243, 196, 0.75);
 }
 
 @keyframes spinSlow {

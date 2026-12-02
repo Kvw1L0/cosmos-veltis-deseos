@@ -474,9 +474,59 @@
     }
   }
 
+  // Puntos exactos del isotipo original de Veltis muestreados de assets/logo-veltis.png
+  const veltisLogoPoints = [];
+  const veltisMarkImg = new Image();
+  veltisMarkImg.src = "assets/logo-veltis.png";
+  veltisMarkImg.onload = () => {
+    try {
+      const c = document.createElement("canvas");
+      c.width = veltisMarkImg.naturalWidth;
+      c.height = veltisMarkImg.naturalHeight;
+      const g = c.getContext("2d");
+      g.drawImage(veltisMarkImg, 0, 0);
+      const imgData = g.getImageData(0, 0, c.width, c.height).data;
+      const markMaxX = Math.floor(c.width * 0.42);
+      const rawPts = [];
+      let minX = markMaxX, maxX = 0, minY = c.height, maxY = 0;
+      for (let y = 0; y < c.height; y += 2) {
+        for (let x = 0; x < markMaxX; x += 2) {
+          const i = (y * c.width + x) * 4;
+          const a = imgData[i + 3];
+          const r = imgData[i];
+          if (a > 120 && r > 170) {
+            rawPts.push({ x, y });
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      const cx = (minX + maxX) * 0.5;
+      const cy = (minY + maxY) * 0.5;
+      const halfSpan = Math.max(1, Math.max(maxX - minX, maxY - minY) * 0.5);
+      // Ordenar por ángulo/radio para distribución uniforme
+      rawPts.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+      for (const p of rawPts) {
+        veltisLogoPoints.push({
+          nx: (p.x - cx) / halfSpan,
+          ny: (p.y - cy) / halfSpan
+        });
+      }
+    } catch {
+      // Fallback al trazo geométrico
+    }
+  };
+
   function getVeltisTargetPoint(idx, total) {
     const { centerX, centerY, maxRadius } = getTreeGeometry();
     const scale = Math.min(maxRadius * 0.72, H * 0.34);
+    if (veltisLogoPoints.length > 0) {
+      const sampleIdx = Math.floor(((idx % Math.max(1, total)) / Math.max(1, total)) * veltisLogoPoints.length);
+      const pt = veltisLogoPoints[Math.min(veltisLogoPoints.length - 1, sampleIdx)];
+      return { x: centerX + pt.nx * scale, y: centerY + pt.ny * scale, depth: 0.75 };
+    }
     const t = (idx % Math.max(1, total)) / Math.max(1, total);
     // 60% en el triángulo invertido exterior, 40% en la V interior
     let vx = 0;
@@ -665,40 +715,46 @@
   }
 
   function triggerGrandFinaleSequence(customMessage) {
-    finaleSpinBoost = 0.035;
-    // Fase 1: Todas las estrellas forman el isotipo V de Veltis -> Implosión -> Supernova
+    finaleSpinBoost = 0.025;
+    // Fase 1: Todas las estrellas forman el isotipo original de Veltis
     const morphState = { val: 0 };
     gsap.to(morphState, {
       val: 1,
-      duration: 1.6,
+      duration: 2.0,
       ease: "power2.inOut",
       onUpdate: () => {
         veltisMorph = morphState.val;
-        treePulseBoost = morphState.val * 0.6;
+        treePulseBoost = morphState.val * 0.85;
       },
       onComplete: () => {
+        // Fase 2: Sostener el logo Veltis brillante y pulsar energía
+        skyFlashAlpha = 0.22;
         setTimeout(() => {
+          // Fase 3: Colapso gravitacional en espiral hacia el núcleo
           const implodeState = { val: 0 };
           gsap.to(implodeState, {
-            val: 0.88,
-            duration: 1.1,
-            ease: "power2.in",
+            val: 0.96,
+            duration: 1.35,
+            ease: "power3.in",
             onUpdate: () => {
               finaleImplode = implodeState.val;
-              treePulseBoost = 0.6 + implodeState.val * 0.6;
+              finaleSpinBoost = 0.025 + implodeState.val * 0.095;
+              treePulseBoost = 0.85 + implodeState.val * 1.1;
+              skyFlashAlpha = Math.max(skyFlashAlpha, implodeState.val * 0.35);
             },
             onComplete: () => {
+              // Fase 4: Supernova + Fuegos Artificiales
               veltisMorph = 0;
               finaleImplode = 0;
-              treePulseBoost = 1.6;
-              skyFlashAlpha = 0.45;
-              warpBoost = 1.4;
+              treePulseBoost = 2.0;
+              skyFlashAlpha = 0.75;
+              warpBoost = 1.8;
               const { centerX, centerY } = getTreeGeometry();
-              spawnBurst(centerX, centerY, "255, 217, 125", 130);
+              spawnBurst(centerX, centerY, "255, 240, 180", 190);
               launchFireworksSequence(24);
             }
           });
-        }, 1800);
+        }, 2200);
       }
     });
 
@@ -1017,6 +1073,19 @@
           x: proj.x + (vt.x - proj.x) * veltisMorph,
           y: proj.y + (vt.y - proj.y) * veltisMorph,
           depth: proj.depth + (vt.depth - proj.depth) * veltisMorph
+        };
+      }
+      if (finaleImplode > 0.005) {
+        const swirlAngle = finaleImplode * 3.2;
+        const dx = proj.x - centerX;
+        const dy = proj.y - cY;
+        const cosA = Math.cos(swirlAngle);
+        const sinA = Math.sin(swirlAngle);
+        const shrink = 1 - finaleImplode;
+        proj = {
+          x: centerX + (dx * cosA - dy * sinA) * shrink,
+          y: cY + (dx * sinA + dy * cosA) * shrink,
+          depth: proj.depth
         };
       }
       return { wish, proj };
