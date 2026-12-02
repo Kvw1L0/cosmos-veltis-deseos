@@ -822,8 +822,10 @@
   }
 
   function triggerGrandFinaleSequence(customMessage) {
-    // Bloquear nuevos mensajes y limpiar la pantalla de inmediato antes de iniciar el efecto
+    // Bloquear nuevos mensajes, limpiar pantalla e incluir TODAS las estrellas aprobadas en el Gran Final
     isGrandFinaleActive = true;
+    revelationStarted = true;
+    approvedWishes.forEach((w) => revealedWishIds.add(w.id));
     wishQueue.length = 0;
     clearTimeout(spotlightTimer);
     activeSpotlight = null;
