@@ -738,6 +738,25 @@
   }
 
   function triggerGrandFinaleSequence(customMessage) {
+    // Ocultar de inmediato cualquier cuadro de deseo en pantalla
+    wishQueue.length = 0;
+    clearTimeout(spotlightTimer);
+    activeSpotlight = null;
+    if (els.spotlightBatchGrid) {
+      const existingCards = els.spotlightBatchGrid.querySelectorAll(".wish-spotlight-card");
+      if (existingCards.length > 0) {
+        gsap.killTweensOf(existingCards);
+        gsap.to(existingCards, {
+          opacity: 0,
+          y: 12,
+          duration: 0.35,
+          onComplete: () => {
+            els.spotlightBatchGrid.innerHTML = "";
+          }
+        });
+      }
+    }
+
     finaleSpinBoost = 0.025;
     // Fase 1: Todas las estrellas forman el isotipo original de Veltis
     const morphState = { val: 0 };
@@ -949,23 +968,6 @@
         ctx.fillStyle = `rgba(248, 249, 250, ${alpha})`;
         ctx.fill();
       }
-    }
-
-    // Aurora boreal sutil al superar 25 deseos
-    if (approvedWishes.length >= 25) {
-      const auroraGrad = ctx.createLinearGradient(0, H * 0.04, W, H * 0.34);
-      const wave = (Math.sin(frameTick * 0.012) + 1) * 0.5;
-      auroraGrad.addColorStop(0, `rgba(46, 196, 182, ${0.04 + wave * 0.05})`);
-      auroraGrad.addColorStop(0.5, `rgba(255, 209, 102, ${0.03 + (1 - wave) * 0.04})`);
-      auroraGrad.addColorStop(1, "rgba(46, 196, 182, 0.02)");
-      ctx.fillStyle = auroraGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, H * 0.14);
-      ctx.bezierCurveTo(W * 0.3, H * (0.04 + wave * 0.08), W * 0.7, H * (0.24 - wave * 0.08), W, H * 0.1);
-      ctx.lineTo(W, H * 0.36);
-      ctx.lineTo(0, H * 0.36);
-      ctx.closePath();
-      ctx.fill();
     }
 
     // Nebulosa Vía Láctea sutil detrás de la constelación (KV Portada)
