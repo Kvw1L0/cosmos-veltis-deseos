@@ -808,7 +808,7 @@
               launchFireworksSequence(24);
 
               if (els.finaleOverlay && els.finaleSubline) {
-                els.finaleSubline.textContent = `${approvedWishes.length} sueños brillando`;
+                els.finaleSubline.textContent = `${approvedWishes.length} deseos brillando`;
                 els.finaleOverlay.classList.remove("is-hidden");
                 gsap.killTweensOf([els.finaleOverlay, els.finaleSubline]);
                 gsap.fromTo(
@@ -818,8 +818,8 @@
                 );
                 gsap.fromTo(
                   els.finaleSubline,
-                  { letterSpacing: "0.22em", opacity: 0 },
-                  { letterSpacing: "0.12em", opacity: 1, duration: 1.5, delay: 0.45, ease: "power2.out" }
+                  { letterSpacing: "0.34em", opacity: 0 },
+                  { letterSpacing: "0.24em", opacity: 1, duration: 1.5, delay: 0.45, ease: "power2.out" }
                 );
               }
             }
