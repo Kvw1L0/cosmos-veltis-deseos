@@ -82,14 +82,16 @@ body.mobile-body {
 
 .brand-title h1 {
   font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
   color: var(--text-warm);
+  text-shadow: 0 0 20px rgba(245, 184, 46, 0.4);
 }
 
 .brand-title h1 span {
   color: var(--gold);
+  font-weight: 800;
 }
 
 /* Step Container */
@@ -172,9 +174,9 @@ body.mobile-body {
 .text-input,
 .wish-textarea {
   width: 100%;
-  background: rgba(6, 11, 25, 0.68);
-  border: 1.5px solid rgba(245, 184, 46, 0.45);
-  box-shadow: 0 0 18px rgba(245, 184, 46, 0.14), inset 0 0 12px rgba(245, 184, 46, 0.06);
+  background: rgba(6, 11, 25, 0.72);
+  border: 1.5px solid rgba(245, 184, 46, 0.65);
+  box-shadow: 0 0 24px rgba(245, 184, 46, 0.25), inset 0 0 14px rgba(245, 184, 46, 0.08);
   border-radius: var(--radius-md);
   color: var(--text-warm);
   font-family: var(--font-ui);
@@ -331,8 +333,8 @@ body.mobile-body {
   padding: 10px 4px;
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.04);
-  border: 1.5px solid rgba(245, 184, 46, 0.28);
-  box-shadow: 0 0 12px rgba(245, 184, 46, 0.08);
+  border: 1.5px solid rgba(245, 184, 46, 0.48);
+  box-shadow: 0 0 18px rgba(245, 184, 46, 0.18), inset 0 0 10px rgba(245, 184, 46, 0.05);
   color: var(--text-muted);
   font-size: 0.78rem;
   font-weight: 600;
@@ -347,9 +349,9 @@ body.mobile-body {
   color: var(--text-warm);
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  background: rgba(245, 184, 46, 0.08);
-  border: 1px solid rgba(245, 184, 46, 0.28);
-  box-shadow: 0 0 16px rgba(245, 184, 46, 0.12);
+  background: rgba(245, 184, 46, 0.09);
+  border: 1.5px solid rgba(245, 184, 46, 0.5);
+  box-shadow: 0 0 22px rgba(245, 184, 46, 0.22), inset 0 0 12px rgba(245, 184, 46, 0.08);
 }
 
 .color-meaning-desc strong {

@@ -222,6 +222,7 @@ function containsBlockedWords(text) {
       moderationMode: "auto", // "auto" | "manual"
       fireworksThreshold: 10,
       ttsEnabled: false,
+      audioEnabled: false,
       cocktailSealed: true,
       activeWishId: null,
       activeWishAuthor: null,
@@ -433,6 +434,11 @@ function containsBlockedWords(text) {
       async setTtsEnabled(enabled) {
         const state = readState();
         state.settings.ttsEnabled = Boolean(enabled);
+        writeState(state);
+      },
+      async setAudioEnabled(enabled) {
+        const state = readState();
+        state.settings.audioEnabled = Boolean(enabled);
         writeState(state);
       },
       async setCocktailSealed(enabled) {
@@ -681,6 +687,10 @@ function containsBlockedWords(text) {
       async setTtsEnabled(enabled) {
         await ensureInit();
         await fbDb.update(fbDb.ref(db, "settings"), { ttsEnabled: Boolean(enabled) });
+      },
+      async setAudioEnabled(enabled) {
+        await ensureInit();
+        await fbDb.update(fbDb.ref(db, "settings"), { audioEnabled: Boolean(enabled) });
       },
       async setCocktailSealed(enabled) {
         await ensureInit();

@@ -53,7 +53,7 @@
       return Math.min(1, sum / (bins * 180));
     }
 
-    toggle() {
+    ensureContext() {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
@@ -65,9 +65,15 @@
         }
       }
       if (this.ctx && this.ctx.state === "suspended") {
-        this.ctx.resume();
+        this.ctx.resume().catch(() => {});
       }
-      this.enabled = !this.enabled;
+    }
+
+    setEnabled(shouldEnable) {
+      const next = Boolean(shouldEnable);
+      if (next === this.enabled) return this.enabled;
+      if (next) this.ensureContext();
+      this.enabled = next;
       if (this.enabled) {
         this.startAmbientPad();
         this.startGenerativeSymphony();
@@ -76,6 +82,10 @@
         this.stopGenerativeSymphony();
       }
       return this.enabled;
+    }
+
+    toggle() {
+      return this.setEnabled(!this.enabled);
     }
 
     startAmbientPad() {
@@ -317,6 +327,58 @@
   let revelationStarted = false;
   const revealedWishIds = new Set();
   const activeFlareBursts = [];
+
+  // Cordillera Rinconada silhouette
+  const cordilleraImg = new Image();
+  cordilleraImg.src = "assets/bg/cordillera-rinconada.png";
+
+  // Cache de sprites de estrellas 100% transparentes (sin bordes cuadrados, óptimo para 300+ estrellas)
+  const starSpriteCache = {};
+  function getStarSprite(colorKey) {
+    const key = COLOR_MAP[colorKey] ? colorKey : "gold";
+    if (starSpriteCache[key]) return starSpriteCache[key];
+
+    const size = 128;
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const cx = size / 2;
+    const rgb = COLOR_MAP[key].rgb;
+
+    // Halo radial suave que llega a alpha = 0 antes del borde
+    const glow = g.createRadialGradient(cx, cx, 1, cx, cx, cx - 4);
+    glow.addColorStop(0, "rgba(255, 253, 245, 0.98)");
+    glow.addColorStop(0.14, `rgba(${rgb}, 0.85)`);
+    glow.addColorStop(0.42, `rgba(${rgb}, 0.28)`);
+    glow.addColorStop(0.75, `rgba(${rgb}, 0.06)`);
+    glow.addColorStop(1, `rgba(${rgb}, 0)`);
+    g.fillStyle = glow;
+    g.beginPath();
+    g.arc(cx, cx, cx - 4, 0, Math.PI * 2);
+    g.fill();
+
+    // Destello óptico de 4 puntas
+    g.save();
+    g.translate(cx, cx);
+    for (let rot = 0; rot < 2; rot++) {
+      g.rotate(rot * (Math.PI / 2));
+      const ray = g.createLinearGradient(-44, 0, 44, 0);
+      ray.addColorStop(0, `rgba(${rgb}, 0)`);
+      ray.addColorStop(0.38, `rgba(${rgb}, 0.55)`);
+      ray.addColorStop(0.5, "rgba(255, 255, 255, 0.95)");
+      ray.addColorStop(0.62, `rgba(${rgb}, 0.55)`);
+      ray.addColorStop(1, `rgba(${rgb}, 0)`);
+      g.fillStyle = ray;
+      g.beginPath();
+      g.ellipse(0, 0, 44, 2.2, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+
+    starSpriteCache[key] = c;
+    return c;
+  }
   let skyFlashAlpha = 0;
   let treePulseBoost = 0;
   let finaleSpinBoost = 0;
@@ -570,13 +632,10 @@
     });
   }
 
-  function launchFireworksSequence(bursts = 7, bannerText = "") {
+  function launchFireworksSequence(bursts = 7) {
     sound.playFirework();
     skyFlashAlpha = 0.22;
     treePulseBoost = 1;
-    if (bannerText) {
-      showMilestoneBanner(bannerText);
-    }
 
     for (let b = 0; b < bursts; b++) {
       setTimeout(() => {
@@ -636,7 +695,7 @@
               warpBoost = 1.4;
               const { centerX, centerY } = getTreeGeometry();
               spawnBurst(centerX, centerY, "255, 217, 125", 130);
-              launchFireworksSequence(24, "✦ ¡GRAN FINAL · CONSTELACIÓN DE DESEOS! ✦");
+              launchFireworksSequence(24);
             }
           });
         }, 1800);
@@ -732,21 +791,15 @@
     ctx.fillStyle = horizonGlow;
     ctx.fillRect(0, 0, W, H);
 
-    // Silueta de cordillera oscura en el horizonte inferior
-    ctx.beginPath();
-    ctx.moveTo(0, H);
-    ctx.lineTo(0, H * 0.88);
-    ctx.lineTo(W * 0.14, H * 0.83);
-    ctx.lineTo(W * 0.28, H * 0.87);
-    ctx.lineTo(W * 0.44, H * 0.84);
-    ctx.lineTo(W * 0.58, H * 0.88);
-    ctx.lineTo(W * 0.74, H * 0.82);
-    ctx.lineTo(W * 0.89, H * 0.86);
-    ctx.lineTo(W, H * 0.83);
-    ctx.lineTo(W, H);
-    ctx.closePath();
-    ctx.fillStyle = "rgba(6, 5, 4, 0.88)";
-    ctx.fill();
+    // Silueta de Cordillera Rinconada en el horizonte inferior
+    if (cordilleraImg.complete && cordilleraImg.naturalWidth > 0) {
+      const ratio = cordilleraImg.naturalHeight / cordilleraImg.naturalWidth;
+      const drawH = Math.min(H * 0.34, W * ratio);
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.drawImage(cordilleraImg, 0, H - drawH, W, drawH);
+      ctx.restore();
+    }
 
     // Hilos de Oro fluidos cruzando el escenario
     for (let tIdx = 0; tIdx < 3; tIdx++) {
@@ -976,27 +1029,30 @@
       if (colorResonances[i].life <= 0) colorResonances.splice(i, 1);
     }
 
-    // Hilos de Oro conectando estrellas cercanas y hacia el núcleo de origen
-    ctx.lineWidth = 1.05;
+    // Hilos de Oro conectando estrellas cercanas (optimizado para 300+ estrellas)
+    const maxNeighbors = totalWishes > 150 ? 6 : 14;
+    const maxLineDist = totalWishes > 150 ? 130 : 185;
+    const baseLineAlpha = totalWishes > 150 ? 0.22 : 0.34;
+    ctx.lineWidth = totalWishes > 150 ? 0.85 : 1.05;
     for (let i = 0; i < projectedOrbs.length; i++) {
       const a = projectedOrbs[i].proj;
-      if (i % 3 === 0) {
+      if (i % (totalWishes > 150 ? 5 : 3) === 0) {
         const distCenter = Math.hypot(a.x - centerX, a.y - cY);
         if (distCenter < mR * 0.85) {
           ctx.beginPath();
           ctx.moveTo(centerX, cY);
           ctx.lineTo(a.x, a.y);
-          ctx.strokeStyle = `rgba(245, 184, 46, ${0.14 + treePulseBoost * 0.15})`;
+          ctx.strokeStyle = `rgba(245, 184, 46, ${0.12 + treePulseBoost * 0.15})`;
           ctx.stroke();
         }
       }
-      const limit = Math.min(projectedOrbs.length, i + 16);
+      const limit = Math.min(projectedOrbs.length, i + maxNeighbors);
       for (let j = i + 1; j < limit; j++) {
         const b = projectedOrbs[j].proj;
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
-        if (dist < 185) {
+        if (dist < maxLineDist) {
           let lineRgb = "245, 184, 46";
-          let lineAlpha = (1 - dist / 185) * (0.34 + treePulseBoost * 0.2);
+          let lineAlpha = (1 - dist / maxLineDist) * (baseLineAlpha + treePulseBoost * 0.2);
           if (colorResonances.length > 0) {
             const midX = (a.x + b.x) * 0.5;
             const midY = (a.y + b.y) * 0.5;
@@ -1017,14 +1073,15 @@
       }
     }
 
-    // Estrellas brillantes de cada deseo revelado (sprite óptico + halo de color)
-    const starVideoReady = els.starSpriteVideo && els.starSpriteVideo.readyState >= 2;
-    const flareVideoReady = els.lensFlareVideo && els.lensFlareVideo.readyState >= 2;
+    // Estrellas brillantes de cada deseo revelado (sprite cacheado 100% transparente, apto para 300+ estrellas)
+    const densityScale = totalWishes > 120 ? Math.max(0.66, 1 - (totalWishes - 120) * 0.0015) : 1;
 
     for (const { wish, proj } of projectedOrbs) {
       const colorCfg = COLOR_MAP[wish.color] || COLOR_MAP.gold;
       const isHighlighted = activeSpotlight && activeSpotlight.wishIds && activeSpotlight.wishIds.has(wish.id);
-      const baseR = isHighlighted ? 18 + Math.sin(frameTick * 0.14) * 3.4 : 10 + Math.sin(frameTick * 0.05 + proj.x) * 1.3;
+      const baseR = isHighlighted
+        ? 18 + Math.sin(frameTick * 0.14) * 3.4
+        : (10 + Math.sin(frameTick * 0.05 + proj.x) * 1.3) * densityScale;
       const depthAlpha = proj.depth < -0.25 ? 0.65 : 0.98;
 
       // Haz de luz hacia el recuadro inferior si está destacada
@@ -1040,32 +1097,16 @@
         ctx.stroke();
       }
 
-      // Halo estelar de color
-      const orbGlow = ctx.createRadialGradient(proj.x, proj.y, 1, proj.x, proj.y, baseR * 3.3);
-      orbGlow.addColorStop(0, `rgba(${colorCfg.rgb}, ${isHighlighted ? 0.98 : 0.62 * depthAlpha})`);
-      orbGlow.addColorStop(1, `rgba(${colorCfg.rgb}, 0)`);
-      ctx.fillStyle = orbGlow;
-      ctx.beginPath();
-      ctx.arc(proj.x, proj.y, baseR * 3.3, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (starVideoReady) {
-        const spriteSize = baseR * (isHighlighted ? 5.6 : 4.2);
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = isHighlighted ? 1 : depthAlpha * 0.9;
-        ctx.drawImage(els.starSpriteVideo, proj.x - spriteSize * 0.5, proj.y - spriteSize * 0.5, spriteSize, spriteSize);
-        ctx.restore();
-      } else {
-        drawStar(proj.x, proj.y, 4, baseR * 1.45, baseR * 0.36, `rgba(${colorCfg.rgb}, ${depthAlpha})`);
-        ctx.beginPath();
-        ctx.arc(proj.x, proj.y, baseR * 0.42, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 252, 240, ${depthAlpha})`;
-        ctx.fill();
-      }
+      const spriteCanvas = getStarSprite(wish.color);
+      const spriteSize = baseR * (isHighlighted ? 5.8 : 4.2);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = isHighlighted ? 1 : depthAlpha * 0.92;
+      ctx.drawImage(spriteCanvas, proj.x - spriteSize * 0.5, proj.y - spriteSize * 0.5, spriteSize, spriteSize);
+      ctx.restore();
     }
 
-    // Destellos anamórficos (Lens Flare) al integrarse estrellas
+    // Destellos anamórficos 100% transparentes al integrarse estrellas
     const nowMs = Date.now();
     for (let i = activeFlareBursts.length - 1; i >= 0; i--) {
       const burst = activeFlareBursts[i];
@@ -1077,16 +1118,34 @@
       const targetOrb = projectedOrbs.find((o) => o.wish.id === burst.wishId);
       if (!targetOrb) continue;
       const t = elapsed / burst.duration;
-      const alpha = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
-      if (flareVideoReady) {
-        const fw = Math.min(W, H) * 0.34;
-        const fh = fw * 0.62;
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-        ctx.drawImage(els.lensFlareVideo, targetOrb.proj.x - fw * 0.5, targetOrb.proj.y - fh * 0.5, fw, fh);
-        ctx.restore();
-      }
+      const alpha = t < 0.18 ? t / 0.18 : 1 - (t - 0.18) / 0.82;
+      const px = targetOrb.proj.x;
+      const py = targetOrb.proj.y;
+      const streakW = Math.min(W, H) * (0.24 + t * 0.12);
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      const hStreak = ctx.createLinearGradient(px - streakW, py, px + streakW, py);
+      hStreak.addColorStop(0, "rgba(245, 184, 46, 0)");
+      hStreak.addColorStop(0.35, "rgba(255, 217, 125, 0.55)");
+      hStreak.addColorStop(0.5, "rgba(255, 255, 255, 0.95)");
+      hStreak.addColorStop(0.65, "rgba(255, 217, 125, 0.55)");
+      hStreak.addColorStop(1, "rgba(245, 184, 46, 0)");
+      ctx.fillStyle = hStreak;
+      ctx.beginPath();
+      ctx.ellipse(px, py, streakW, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const flareGlow = ctx.createRadialGradient(px, py, 2, px, py, streakW * 0.45);
+      flareGlow.addColorStop(0, "rgba(255, 250, 230, 0.9)");
+      flareGlow.addColorStop(0.35, "rgba(245, 184, 46, 0.35)");
+      flareGlow.addColorStop(1, "rgba(245, 184, 46, 0)");
+      ctx.fillStyle = flareGlow;
+      ctx.beginPath();
+      ctx.arc(px, py, streakW * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     // Núcleo Galáctico Espiral (sin sol; nebulosa luminosa audio-reactiva)
@@ -1489,10 +1548,20 @@
       }
     }
 
+    // Desbloquear AudioContext en la primera interacción en la pantalla de proyección
+    const unlockAudioOnce = () => {
+      if (sound.enabled) sound.ensureContext();
+    };
+    document.addEventListener("pointerdown", unlockAudioOnce, { once: true });
+    document.addEventListener("keydown", unlockAudioOnce, { once: true });
+
     window.NocheDeseosDB.subscribeSettings((settings) => {
       if (settings) {
         if (settings.fireworksThreshold) fireworksThreshold = settings.fireworksThreshold;
         ttsEnabled = Boolean(settings.ttsEnabled);
+        if (typeof settings.audioEnabled === "boolean") {
+          sound.setEnabled(settings.audioEnabled);
+        }
       }
     });
 
@@ -1581,7 +1650,7 @@
 
     window.NocheDeseosDB.subscribeCommands((cmd) => {
       if (cmd.type === "fireworks") {
-        launchFireworksSequence(9, "✦ ¡Fuegos Artificiales en Escenario! ✦");
+        launchFireworksSequence(9);
       } else if (cmd.type === "spark") {
         spawnApplauseSparks(cmd.color || "gold");
       } else if (cmd.type === "reaction") {

@@ -21,6 +21,16 @@
       <div class="admin-header-right">
         <div class="mode-switch-box">
           <span class="mode-switch-text">
+            Audio Escenario: <span id="audioLabel">Off</span>
+          </span>
+          <label class="switch-toggle" title="Activar o desactivar la música y sonidos en la pantalla gigante">
+            <input id="audioEnabledToggle" type="checkbox" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="mode-switch-box">
+          <span class="mode-switch-text">
             Voz (TTS): <span id="ttsLabel">Off</span>
           </span>
           <label class="switch-toggle" title="Leer deseos destacados en voz alta en la pantalla">
@@ -75,6 +85,9 @@
         </button>
         <button id="revelationBatchBtn" class="btn btn-emerald" type="button">
           ✦✦✦ Revelar de a 3
+        </button>
+        <button id="revelationBatch5Btn" class="btn btn-emerald" type="button">
+          ✦ Revelar de a 5
         </button>
         <button id="sendTestBtn" class="btn btn-ghost" type="button">
           ✦ Mensaje de Prueba

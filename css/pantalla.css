@@ -69,17 +69,17 @@ body.pantalla-body {
 
 .hud-title {
   font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2vw, 1.95rem);
-  font-weight: 400;
+  font-size: clamp(1.35rem, 2.3vw, 2.15rem);
+  font-weight: 800;
   color: var(--text-warm);
-  letter-spacing: 0.28em;
-  text-shadow: 0 0 24px rgba(245, 184, 46, 0.25);
+  letter-spacing: 0.22em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8), 0 0 28px rgba(245, 184, 46, 0.42);
   line-height: 1.15;
 }
 
 .hud-title span {
   color: var(--gold);
-  font-weight: 500;
+  font-weight: 800;
 }
 
 .hud-subtitle {
@@ -262,15 +262,15 @@ body.is-hud-hidden .hud-controls {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0 36px 18vh;
+  padding: 0 28px 6vh;
 }
 
 .spotlight-batch-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
   width: 100%;
-  max-width: 1180px;
+  max-width: 1360px;
   align-items: stretch;
 }
 
@@ -464,12 +464,12 @@ body.is-hud-hidden .hud-controls {
 .spotlight-orb-dot.color-cyan { background: #00D4FF; color: #00D4FF; }
 
 .spotlight-message {
-  font-family: var(--font-display);
-  font-size: clamp(1.15rem, 1.85vw, 1.6rem);
-  font-weight: 400;
-  line-height: 1.4;
+  font-family: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
+  font-size: clamp(1.15rem, 1.6vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.35;
   color: var(--text-warm);
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
   margin-bottom: 0;
 }
 

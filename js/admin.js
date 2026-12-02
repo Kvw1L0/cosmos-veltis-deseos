@@ -26,6 +26,8 @@
     connectionLabel: document.getElementById("connectionLabel"),
     cocktailSealedToggle: document.getElementById("cocktailSealedToggle"),
     cocktailLabel: document.getElementById("cocktailLabel"),
+    audioEnabledToggle: document.getElementById("audioEnabledToggle"),
+    audioLabel: document.getElementById("audioLabel"),
     ttsToggle: document.getElementById("ttsToggle"),
     ttsLabel: document.getElementById("ttsLabel"),
     moderationModeToggle: document.getElementById("moderationModeToggle"),
@@ -39,6 +41,7 @@
     goldenTicketBtn: document.getElementById("goldenTicketBtn"),
     revelationBtn: document.getElementById("revelationBtn"),
     revelationBatchBtn: document.getElementById("revelationBatchBtn"),
+    revelationBatch5Btn: document.getElementById("revelationBatch5Btn"),
     grandFinaleBtn: document.getElementById("grandFinaleBtn"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     resetTreeBtn: document.getElementById("resetTreeBtn"),
@@ -140,6 +143,12 @@
       els.moderationModeToggle.checked = isManual;
       els.modeLabel.textContent = isManual ? "Moderación Manual" : "Automático";
 
+      if (els.audioEnabledToggle && els.audioLabel) {
+        const audioOn = Boolean(settings.audioEnabled);
+        els.audioEnabledToggle.checked = audioOn;
+        els.audioLabel.textContent = audioOn ? "On" : "Off";
+      }
+
       const ttsOn = Boolean(settings.ttsEnabled);
       els.ttsToggle.checked = ttsOn;
       els.ttsLabel.textContent = ttsOn ? "On" : "Off";
@@ -161,6 +170,13 @@
     if (els.cocktailSealedToggle) {
       els.cocktailSealedToggle.addEventListener("change", async (e) => {
         await window.NocheDeseosDB.setCocktailSealed(e.target.checked);
+      });
+    }
+
+    // Switch de Audio Escenario
+    if (els.audioEnabledToggle) {
+      els.audioEnabledToggle.addEventListener("change", async (e) => {
+        await window.NocheDeseosDB.setAudioEnabled(e.target.checked);
       });
     }
 
@@ -264,6 +280,9 @@
     els.revelationBtn.addEventListener("click", () => startRevelation(1));
     if (els.revelationBatchBtn) {
       els.revelationBatchBtn.addEventListener("click", () => startRevelation(3));
+    }
+    if (els.revelationBatch5Btn) {
+      els.revelationBatch5Btn.addEventListener("click", () => startRevelation(5));
     }
 
     // Control de Escenario: Gran Final
