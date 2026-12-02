@@ -543,95 +543,17 @@
     }
   };
 
-  const SATELLITE_LOGOS = [
-    { name: "steel", src: "assets/logos/steel.webp", ox: -0.78, oy: -0.44, scale: 0.46, colorKey: "red", rgb: "255, 130, 40", pts: [] },
-    { name: "berliam", src: "assets/logos/berliam.webp", ox: 0.78, oy: -0.44, scale: 0.46, colorKey: "green", rgb: "34, 197, 94", pts: [] },
-    { name: "walvis", src: "assets/logos/walvis.webp", ox: -0.78, oy: 0.44, scale: 0.46, colorKey: "cyan", rgb: "0, 212, 255", pts: [] },
-    { name: "quintrax", src: "assets/logos/quintrax.webp", ox: 0.78, oy: 0.44, scale: 0.46, colorKey: "purple", rgb: "168, 85, 247", pts: [] }
-  ];
-
-  // Muestrear únicamente el isotipo de color de cada logo oficial (ignorando texto blanco)
-  SATELLITE_LOGOS.forEach((sat) => {
-    const img = new Image();
-    img.src = sat.src;
-    img.onload = () => {
-      try {
-        const c = document.createElement("canvas");
-        c.width = img.naturalWidth;
-        c.height = img.naturalHeight;
-        const g = c.getContext("2d");
-        g.drawImage(img, 0, 0);
-        const data = g.getImageData(0, 0, c.width, c.height).data;
-        const raw = [];
-        let minX = c.width, maxX = 0, minY = c.height, maxY = 0;
-        const step = Math.max(2, Math.floor(c.width / 220));
-        for (let y = 0; y < c.height; y += step) {
-          for (let x = 0; x < c.width; x += step) {
-            const idx = (y * c.width + x) * 4;
-            const r = data[idx], gr = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
-            const chroma = Math.max(r, gr, b) - Math.min(r, gr, b);
-            if (a > 120 && chroma > 42) {
-              raw.push({ x, y });
-              if (x < minX) minX = x;
-              if (x > maxX) maxX = x;
-              if (y < minY) minY = y;
-              if (y > maxY) maxY = y;
-            }
-          }
-        }
-        if (raw.length === 0) return;
-        const cx = (minX + maxX) * 0.5;
-        const cy = (minY + maxY) * 0.5;
-        const halfSpan = Math.max(1, Math.max(maxX - minX, maxY - minY) * 0.5);
-        raw.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
-        const stride = Math.max(1, Math.floor(raw.length / 260));
-        for (let i = 0; i < raw.length; i += stride) {
-          sat.pts.push([
-            (raw[i].x - cx) / halfSpan,
-            (raw[i].y - cy) / halfSpan
-          ]);
-        }
-      } catch {
-        // Ignore sampling errors
-      }
-    };
-  });
-
   function getVeltisTargetPoint(idx, total) {
     const { centerX, centerY, maxRadius } = getTreeGeometry();
-    const baseScale = Math.min(maxRadius * 0.56, H * 0.28);
-    const spreadX = Math.min(W * 0.28, maxRadius * 0.92);
-    const spreadY = Math.min(H * 0.22, maxRadius * 0.52);
-
-    // Distribuir estrellas: 32% en Veltis central, 68% en los 4 logos oficiales (17% cada uno)
-    const slot = idx % 20;
-    if (slot >= 7) {
-      const satIdx = (slot - 7) % 4;
-      const sat = SATELLITE_LOGOS[satIdx];
-      if (sat.pts.length > 0) {
-        const satGroupTotal = Math.max(1, Math.floor(total * 0.17));
-        const satOrdinal = Math.floor(idx / 4);
-        const ptIdx = Math.floor(((satOrdinal % satGroupTotal) / satGroupTotal) * sat.pts.length);
-        const pt = sat.pts[Math.min(sat.pts.length - 1, ptIdx)];
-        return {
-          x: centerX + (sat.ox > 0 ? spreadX : -spreadX) + pt[0] * baseScale * sat.scale,
-          y: centerY + (sat.oy > 0 ? spreadY : -spreadY) + pt[1] * baseScale * sat.scale,
-          depth: 0.75,
-          brandColor: sat.colorKey,
-          brandRgb: sat.rgb
-        };
-      }
-    }
+    const scale = Math.min(maxRadius * 0.72, H * 0.34);
 
     if (veltisLogoPoints.length > 0) {
       const sampleIdx = Math.floor(((idx % Math.max(1, total)) / Math.max(1, total)) * veltisLogoPoints.length);
       const pt = veltisLogoPoints[Math.min(veltisLogoPoints.length - 1, sampleIdx)];
       return {
-        x: centerX + pt.nx * baseScale * 0.82,
-        y: centerY + pt.ny * baseScale * 0.82,
-        depth: 0.8,
-        brandColor: "gold",
-        brandRgb: "245, 184, 46"
+        x: centerX + pt.nx * scale,
+        y: centerY + pt.ny * scale,
+        depth: 0.8
       };
     }
     const t = (idx % Math.max(1, total)) / Math.max(1, total);
@@ -665,7 +587,7 @@
         vy = 0.4 - s * 0.78;
       }
     }
-    return { x: centerX + vx * baseScale, y: centerY + vy * baseScale, depth: 0.6 };
+    return { x: centerX + vx * scale, y: centerY + vy * scale, depth: 0.6 };
   }
 
   function getTreeGeometry() {
