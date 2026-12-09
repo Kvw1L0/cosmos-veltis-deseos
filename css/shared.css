@@ -32,7 +32,8 @@
   --glass-shadow: 0 14px 44px rgba(0, 0, 0, 0.72), 0 0 34px rgba(245, 184, 46, 0.24), inset 0 0 20px rgba(245, 184, 46, 0.08);
 
   /* Typography */
-  --font-display: 'Montserrat', 'Outfit', sans-serif;
+  --font-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --font-editorial: 'Cormorant Garamond', Georgia, serif;
   --font-serif: 'Cinzel', Georgia, serif;
   --font-ui: 'Outfit', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
 

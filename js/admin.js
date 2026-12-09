@@ -43,6 +43,7 @@
     revelationBtn: document.getElementById("revelationBtn"),
     revelationBatchBtn: document.getElementById("revelationBatchBtn"),
     revelationBatch5Btn: document.getElementById("revelationBatch5Btn"),
+    revelationBatch10Btn: document.getElementById("revelationBatch10Btn"),
     grandFinaleBtn: document.getElementById("grandFinaleBtn"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     resetTreeBtn: document.getElementById("resetTreeBtn"),
@@ -320,6 +321,9 @@
     }
     if (els.revelationBatch5Btn) {
       els.revelationBatch5Btn.addEventListener("click", () => startRevelation(5));
+    }
+    if (els.revelationBatch10Btn) {
+      els.revelationBatch10Btn.addEventListener("click", () => startRevelation(10));
     }
 
     // Control de Escenario: Gran Final

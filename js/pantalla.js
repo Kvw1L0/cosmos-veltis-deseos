@@ -829,9 +829,24 @@
     clearTimeout(spotlightTimer);
     activeSpotlight = { wish: { id: "__finale__" }, isIdle: false };
 
+    const fadeOutFinaleOverlay = () => {
+      if (!els.finaleOverlay || els.finaleOverlay.classList.contains("is-hidden")) return;
+      gsap.killTweensOf(els.finaleOverlay);
+      gsap.to(els.finaleOverlay, {
+        opacity: 0,
+        scale: 0.96,
+        duration: 1.1,
+        ease: "power2.inOut",
+        onComplete: () => {
+          els.finaleOverlay.classList.add("is-hidden");
+        }
+      });
+    };
+
     if (!card) {
       spotlightTimer = setTimeout(() => {
         finaleSpinBoost = 0;
+        fadeOutFinaleOverlay();
         activeSpotlight = null;
         lastActivityTime = Date.now();
       }, 10000);
@@ -854,10 +869,11 @@
 
     spotlightTimer = setTimeout(() => {
       finaleSpinBoost = 0;
+      fadeOutFinaleOverlay();
       card.classList.remove("is-finale-mode");
       gsap.to(card, {
         opacity: 0,
-        duration: 0.8,
+        duration: 0.9,
         onComplete: () => {
           activeSpotlight = null;
           lastActivityTime = Date.now();
@@ -873,6 +889,7 @@
     comets.push({
       wish,
       pos,
+      colorKey: wish.color || "gold",
       rgb: colorCfg.rgb,
       progress: 0,
       speed: 0.016,
@@ -914,12 +931,12 @@
     ctx.fillStyle = horizonGlow;
     ctx.fillRect(0, 0, W, H);
 
-    // Silueta de Cordillera Rinconada en el horizonte inferior
+    // Silueta arquitectónica en el horizonte inferior
     if (cordilleraImg.complete && cordilleraImg.naturalWidth > 0) {
       const ratio = cordilleraImg.naturalHeight / cordilleraImg.naturalWidth;
-      const drawH = Math.min(H * 0.34, W * ratio);
+      const drawH = Math.min(H * 0.20, W * ratio);
       ctx.save();
-      ctx.globalAlpha = 0.92;
+      ctx.globalAlpha = 0.94;
       ctx.drawImage(cordilleraImg, 0, H - drawH, W, drawH);
       ctx.restore();
     }
@@ -1346,24 +1363,47 @@
       const cx = inv * inv * c.startX + 2 * inv * t * c.ctrlX + t * t * target.x;
       const cy = inv * inv * c.startY + 2 * inv * t * c.ctrlY + t * t * target.y;
 
+      const tPrev = Math.max(0, t - 0.085);
+      const invPrev = 1 - tPrev;
+      const tailX = invPrev * invPrev * c.startX + 2 * invPrev * tPrev * c.ctrlX + tPrev * tPrev * target.x;
+      const tailY = invPrev * invPrev * c.startY + 2 * invPrev * tPrev * c.ctrlY + tPrev * tPrev * target.y;
+
       burstParticles.push({
         x: cx + (Math.random() - 0.5) * 6,
         y: cy + (Math.random() - 0.5) * 6,
-        vx: (Math.random() - 0.5) * 0.8,
-        vy: 0.4 + Math.random() * 0.8,
-        life: 0.9,
-        decay: 0.04,
-        r: 2 + Math.random() * 2.5,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: 0.35 + Math.random() * 0.85,
+        life: 0.95,
+        decay: 0.036,
+        r: 2.2 + Math.random() * 2.6,
         rgb: c.rgb
       });
 
+      // Estela luminosa + Sprite óptico con el mismo glow que las estrellas en órbita
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+
+      const tailGrad = ctx.createLinearGradient(tailX, tailY, cx, cy);
+      tailGrad.addColorStop(0, `rgba(${c.rgb}, 0)`);
+      tailGrad.addColorStop(0.5, `rgba(${c.rgb}, 0.55)`);
+      tailGrad.addColorStop(1, "rgba(255, 255, 255, 0.95)");
       ctx.beginPath();
-      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${c.rgb}, 0.95)`;
-      ctx.fill();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(cx, cy);
+      ctx.strokeStyle = tailGrad;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      const cometSprite = getStarSprite(c.colorKey);
+      const cometSize = 54 + Math.sin(frameTick * 0.25) * 6;
+      ctx.globalAlpha = 0.98;
+      ctx.drawImage(cometSprite, cx - cometSize * 0.5, cy - cometSize * 0.5, cometSize, cometSize);
+      ctx.restore();
 
       if (t >= 1) {
         spawnBurst(target.x, target.y, c.rgb, 56);
+        shockwaves.push({ x: target.x, y: target.y, r: 4, maxR: 56, speed: 3.2, lineWidth: 2, alpha: 0.72 });
         colorResonances.push({ x: target.x, y: target.y, rgb: c.rgb, life: 1 });
         comets.splice(i, 1);
         if (typeof c.onImpact === "function") c.onImpact();

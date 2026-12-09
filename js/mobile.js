@@ -704,6 +704,129 @@
       });
     }
 
+    let formationRafId = null;
+    function playStarFormationEffect(colorKey) {
+      const canvas = document.getElementById("starFormationCanvas");
+      if (!canvas) return;
+      if (formationRafId) cancelAnimationFrame(formationRafId);
+
+      const paletteMap = {
+        gold: "255, 209, 102",
+        purple: "168, 85, 247",
+        red: "230, 57, 70",
+        green: "34, 197, 94",
+        cyan: "0, 212, 255",
+        emerald: "46, 196, 182"
+      };
+      const mainRgb = paletteMap[colorKey] || paletteMap.gold;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const cw = Math.max(300, rect.width || 340);
+      const ch = Math.max(280, rect.height || 318);
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      const fctx = canvas.getContext("2d");
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = cw * 0.5;
+      const cy = ch * 0.5;
+      const maxR = Math.hypot(cw, ch) * 0.54;
+      const rays = Array.from({ length: 30 }, (_, idx) => {
+        const angle = (idx / 30) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+        const isGold = idx % 3 === 0;
+        const targetAngle = Math.round(angle / (Math.PI * 0.25)) * (Math.PI * 0.25);
+        return {
+          startAngle: angle,
+          endAngle: targetAngle,
+          delay: (idx % 6) * 0.045,
+          curve: (idx % 2 === 0 ? 1 : -1) * (0.45 + Math.random() * 0.55),
+          rgb: isGold ? "255, 232, 165" : mainRgb,
+          width: isGold ? 1.4 : 2.1
+        };
+      });
+
+      const durationMs = 1950;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const p = Math.min(1, elapsed / durationMs);
+        fctx.clearRect(0, 0, cw, ch);
+        fctx.save();
+        fctx.globalCompositeOperation = "lighter";
+
+        // Fase 1 (0 -> 0.78): Haces estelares convergen tejiendo la estrella
+        rays.forEach((ray) => {
+          const localP = Math.max(0, Math.min(1, (p - ray.delay) / 0.62));
+          if (localP <= 0) return;
+          const ease = 1 - Math.pow(1 - localP, 3);
+          const headR = maxR * (1 - ease * 0.94);
+          const tailR = Math.min(maxR, headR + maxR * 0.42 * (1 - localP * 0.65));
+          const ang = ray.startAngle + (ray.endAngle - ray.startAngle) * ease;
+          const ctrlAng = ang + ray.curve * (1 - ease);
+
+          const x0 = cx + Math.cos(ang) * tailR;
+          const y0 = cy + Math.sin(ang) * tailR;
+          const x1 = cx + Math.cos(ray.endAngle) * headR;
+          const y1 = cy + Math.sin(ray.endAngle) * headR;
+          const qx = cx + Math.cos(ctrlAng) * ((tailR + headR) * 0.52);
+          const qy = cy + Math.sin(ctrlAng) * ((tailR + headR) * 0.52);
+
+          const grad = fctx.createLinearGradient(x0, y0, x1, y1);
+          grad.addColorStop(0, `rgba(${ray.rgb}, 0)`);
+          grad.addColorStop(0.55, `rgba(${ray.rgb}, ${0.55 * (1 - p * 0.35)})`);
+          grad.addColorStop(1, `rgba(255, 255, 255, ${0.95 * (1 - p * 0.45)})`);
+
+          fctx.beginPath();
+          fctx.moveTo(x0, y0);
+          fctx.quadraticCurveTo(qx, qy, x1, y1);
+          fctx.strokeStyle = grad;
+          fctx.lineWidth = ray.width;
+          fctx.stroke();
+
+          // Punta luminosa acumulando energía en el núcleo
+          fctx.beginPath();
+          fctx.arc(x1, y1, 2.2, 0, Math.PI * 2);
+          fctx.fillStyle = `rgba(255, 250, 230, ${0.88 * (1 - p * 0.5)})`;
+          fctx.fill();
+        });
+
+        // Acumulación de destello en el núcleo
+        const coreStrength = Math.sin(Math.min(1, p / 0.78) * Math.PI);
+        if (coreStrength > 0.02) {
+          const coreGrad = fctx.createRadialGradient(cx, cy, 2, cx, cy, 48 + coreStrength * 75);
+          coreGrad.addColorStop(0, `rgba(255, 255, 245, ${0.9 * coreStrength})`);
+          coreGrad.addColorStop(0.4, `rgba(${mainRgb}, ${0.55 * coreStrength})`);
+          coreGrad.addColorStop(1, `rgba(${mainRgb}, 0)`);
+          fctx.fillStyle = coreGrad;
+          fctx.beginPath();
+          fctx.arc(cx, cy, 130, 0, Math.PI * 2);
+          fctx.fill();
+        }
+
+        // Fase 2 (0.68 -> 1.0): Onda expansiva al sellar la estrella
+        if (p > 0.68) {
+          const waveP = (p - 0.68) / 0.32;
+          const waveR = 24 + waveP * 125;
+          fctx.beginPath();
+          fctx.arc(cx, cy, waveR, 0, Math.PI * 2);
+          fctx.strokeStyle = `rgba(${mainRgb}, ${(1 - waveP) * 0.8})`;
+          fctx.lineWidth = 2.4 * (1 - waveP * 0.6);
+          fctx.stroke();
+        }
+
+        fctx.restore();
+        if (p < 1) {
+          formationRafId = requestAnimationFrame(tick);
+        } else {
+          fctx.clearRect(0, 0, cw, ch);
+          formationRafId = null;
+        }
+      }
+
+      formationRafId = requestAnimationFrame(tick);
+    }
+
     // Preparar Deseo -> Paso 3
     els.prepareWishBtn.addEventListener("click", () => {
       MobileSound.unlock();
@@ -727,36 +850,38 @@
         }
       }
       els.spherePreviewText.textContent = `"${msg}"`;
-      els.ornamentSphere.className = `ornament-sphere theme-${state.color}`;
+      els.ornamentSphere.className = `ornament-sphere theme-${state.color} is-forming`;
       els.ornamentSphere.style.boxShadow = "";
+      if (els.swipeCueText) els.swipeCueText.textContent = "Tejiendo tu estrella...";
       state.isLaunching = false;
       goToStep(3);
 
-      // Animación espectacular de formación de la estrella
+      // Animación espectacular de líneas estelares acumulándose + materialización de estrella
+      playStarFormationEffect(state.color);
       gsap.killTweensOf(els.ornamentSphere);
-      gsap.set(els.ornamentSphere, { y: 0, scale: 0.05, opacity: 0, rotation: -65 });
+      gsap.set(els.ornamentSphere, { y: 0, scale: 0.08, opacity: 0, rotation: -35 });
       if (els.formationCore) {
         gsap.killTweensOf(els.formationCore);
         gsap.fromTo(
           els.formationCore,
           { scale: 0.2, opacity: 0 },
-          { scale: 2.2, opacity: 1, duration: 0.38, yoyo: true, repeat: 1, ease: "power2.out" }
+          { scale: 2.5, opacity: 1, duration: 0.65, delay: 0.75, yoyo: true, repeat: 1, ease: "power2.out" }
         );
       }
       if (els.formationRing) {
         gsap.killTweensOf(els.formationRing);
         gsap.fromTo(
           els.formationRing,
-          { scale: 1.75, opacity: 0.95, rotation: 0 },
-          { scale: 0.35, opacity: 0, rotation: 90, duration: 0.72, ease: "power3.out" }
+          { scale: 1.85, opacity: 0.95, rotation: 0 },
+          { scale: 0.4, opacity: 0, rotation: 90, duration: 1.15, delay: 0.3, ease: "power3.out" }
         );
       }
       if (els.formationRingOuter) {
         gsap.killTweensOf(els.formationRingOuter);
         gsap.fromTo(
           els.formationRingOuter,
-          { scale: 0.35, opacity: 0.85, rotation: 0 },
-          { scale: 1.45, opacity: 0, rotation: -120, duration: 0.85, delay: 0.12, ease: "power2.out" }
+          { scale: 0.4, opacity: 0.85, rotation: 0 },
+          { scale: 1.5, opacity: 0, rotation: -120, duration: 1.1, delay: 0.85, ease: "power2.out" }
         );
       }
       gsap.to(els.ornamentSphere, {
@@ -765,8 +890,12 @@
         opacity: 1,
         rotation: 0,
         duration: 0.95,
-        delay: 0.22,
-        ease: "elastic.out(1, 0.58)"
+        delay: 1.15,
+        ease: "elastic.out(1, 0.62)",
+        onComplete: () => {
+          els.ornamentSphere.classList.remove("is-forming");
+          if (els.swipeCueText) els.swipeCueText.textContent = "Desliza hacia arriba para lanzar";
+        }
       });
       setTimeout(() => {
         const rect = els.ornamentSphere.getBoundingClientRect();

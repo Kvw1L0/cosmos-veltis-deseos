@@ -15,9 +15,13 @@
 
   <main class="mobile-shell">
     <header class="mobile-header">
-      <div class="brand-title">
+      <div class="brand-lockup-centered">
         <img src="assets/logo-veltis.png" alt="Veltis" class="brand-logo-img" />
-        <h1>CONSTELACIÓN <span>DE DESEOS</span></h1>
+        <h1 class="brand-title-3tier" aria-label="Constelación de Deseos">
+          <span class="title-tier-1">CONSTELACIÓN</span>
+          <span class="title-tier-2">✦ &nbsp; DE &nbsp; ✦</span>
+          <span class="title-tier-3">DESEOS</span>
+        </h1>
       </div>
     </header>
 
@@ -126,6 +130,7 @@
         </div>
 
         <div id="launchTrack" class="launch-track">
+          <canvas id="starFormationCanvas" class="star-formation-canvas" aria-hidden="true"></canvas>
           <div id="formationCore" class="formation-core" aria-hidden="true"></div>
           <div id="formationRing" class="formation-ring" aria-hidden="true"></div>
           <div id="formationRingOuter" class="formation-ring formation-ring-outer" aria-hidden="true"></div>
