@@ -1037,11 +1037,10 @@
         delay: 2.0,
         ease: "power2.out"
       });
-    });
       setTimeout(() => {
         const rect = els.ornamentSphere.getBoundingClientRect();
         spawnMobileSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, state.color, 36);
-      }, 240);
+      }, 2050);
     });
 
     // Soplar para lanzar (Web Audio AnalyserNode)

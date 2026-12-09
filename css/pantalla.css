@@ -287,7 +287,7 @@ body.is-hud-hidden .hud-controls {
   grid-auto-flow: column;
   justify-content: space-between;
   align-content: center;
-  gap: 12px 24px;
+  gap: 24px 28px;
 }
 
 .spotlight-batch-grid.is-lateral-10 .wish-spotlight-card {
