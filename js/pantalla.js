@@ -715,6 +715,57 @@
     });
   }
 
+  function launchCosmicFinaleSequence() {
+    sound.playFirework();
+    skyFlashAlpha = 0.28;
+    treePulseBoost = 1.4;
+    const cosmicColors = [
+      COLOR_MAP.gold.rgb,
+      COLOR_MAP.cyan.rgb,
+      COLOR_MAP.purple.rgb,
+      "255, 245, 210"
+    ];
+
+    // 1. Ondas de choque cósmicas + púlsares estelares durante 8 segundos
+    for (let step = 0; step < 12; step++) {
+      setTimeout(() => {
+        const { centerX, centerY } = getTreeGeometry();
+        const rgb = cosmicColors[step % cosmicColors.length];
+        const maxR = Math.max(W, H) * (0.55 + (step % 3) * 0.18);
+        shockwaves.push({
+          x: centerX,
+          y: centerY,
+          r: 14,
+          maxR,
+          speed: 14 + (step % 3) * 3.5,
+          lineWidth: step % 2 === 0 ? 3.2 : 1.8,
+          alpha: 0.78
+        });
+
+        // Púlsares luminosos en puntos del cosmos
+        const px = W * (0.18 + Math.random() * 0.64);
+        const py = H * (0.14 + Math.random() * 0.48);
+        spawnBurst(px, py, rgb, 38);
+        skyFlashAlpha = Math.max(skyFlashAlpha, 0.16);
+        treePulseBoost = Math.max(treePulseBoost, 0.85);
+        if (step % 3 === 0) sound.playFirework();
+
+        // Lluvia de cometas/estrellas fugaces cruzando el firmamento
+        for (let m = 0; m < 2; m++) {
+          const fromLeft = Math.random() < 0.5;
+          shootingStars.push({
+            x: fromLeft ? -20 : W + 20,
+            y: H * (0.08 + Math.random() * 0.42),
+            vx: (fromLeft ? 1 : -1) * (13 + Math.random() * 8),
+            vy: 2.2 + Math.random() * 4.5,
+            life: 1,
+            decay: 0.018
+          });
+        }
+      }, step * 680);
+    }
+  }
+
   function launchFireworksSequence(bursts = 7) {
     sound.playFirework();
     skyFlashAlpha = 0.22;
@@ -802,7 +853,7 @@
                 { x: centerX, y: centerY, r: 12, maxR, speed: 20, lineWidth: 5.5, alpha: 0.95 },
                 { x: centerX, y: centerY, r: 4, maxR: maxR * 0.9, speed: 13.5, lineWidth: 2.8, alpha: 0.72 }
               );
-              launchFireworksSequence(24);
+              launchCosmicFinaleSequence();
 
               if (els.finaleOverlay && els.finaleSubline) {
                 els.finaleSubline.textContent = `${approvedWishes.length} deseos brillando`;
@@ -1506,7 +1557,7 @@
     }
 
     clearTimeout(spotlightTimer);
-    const displayDuration = isIdle ? 7500 : (list.length > 1 ? 6000 : getAdaptiveDurationMs());
+    const displayDuration = isIdle ? 7500 : (list.length > 5 ? 8500 : (list.length > 1 ? 6000 : getAdaptiveDurationMs()));
     const grid = els.spotlightBatchGrid;
 
     if (!grid) {
@@ -1523,6 +1574,7 @@
       return;
     }
 
+    grid.classList.toggle("is-lateral-10", list.length > 5);
     grid.innerHTML = "";
     const cards = list.map((w) => {
       const card = document.createElement("article");

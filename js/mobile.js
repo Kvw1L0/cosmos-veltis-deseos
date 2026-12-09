@@ -705,10 +705,22 @@
     }
 
     let formationRafId = null;
+    function stopStarFormationLoop() {
+      if (formationRafId) {
+        cancelAnimationFrame(formationRafId);
+        formationRafId = null;
+      }
+      const canvas = document.getElementById("starFormationCanvas");
+      if (canvas) {
+        const fctx = canvas.getContext("2d");
+        fctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
     function playStarFormationEffect(colorKey) {
       const canvas = document.getElementById("starFormationCanvas");
       if (!canvas) return;
-      if (formationRafId) cancelAnimationFrame(formationRafId);
+      stopStarFormationLoop();
 
       const paletteMap = {
         gold: "255, 209, 102",
@@ -730,98 +742,215 @@
 
       const cx = cw * 0.5;
       const cy = ch * 0.5;
-      const maxR = Math.hypot(cw, ch) * 0.54;
-      const rays = Array.from({ length: 30 }, (_, idx) => {
-        const angle = (idx / 30) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+      const maxR = Math.hypot(cw, ch) * 0.56;
+
+      // 42 haces estelares multi-capa para 3 segundos de tejido cósmico
+      const rays = Array.from({ length: 42 }, (_, idx) => {
+        const angle = (idx / 42) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
         const isGold = idx % 3 === 0;
+        const isWhite = idx % 7 === 0;
         const targetAngle = Math.round(angle / (Math.PI * 0.25)) * (Math.PI * 0.25);
         return {
           startAngle: angle,
           endAngle: targetAngle,
-          delay: (idx % 6) * 0.045,
-          curve: (idx % 2 === 0 ? 1 : -1) * (0.45 + Math.random() * 0.55),
-          rgb: isGold ? "255, 232, 165" : mainRgb,
-          width: isGold ? 1.4 : 2.1
+          delay: (idx % 7) * 0.055,
+          curve: (idx % 2 === 0 ? 1 : -1) * (0.55 + Math.random() * 0.65),
+          rgb: isWhite ? "255, 252, 240" : (isGold ? "255, 224, 145" : mainRgb),
+          width: isWhite ? 2.4 : (isGold ? 1.6 : 2.2)
         };
       });
 
-      const durationMs = 1950;
+      // Chispas orbitales durante la preparación
+      const motes = Array.from({ length: 24 }, (_, idx) => ({
+        angle: (idx / 24) * Math.PI * 2,
+        radius: 58 + Math.random() * 95,
+        speed: (idx % 2 === 0 ? 1 : -1) * (0.018 + Math.random() * 0.024),
+        size: 1.4 + Math.random() * 2.2,
+        rgb: idx % 3 === 0 ? "255, 240, 195" : mainRgb
+      }));
+
+      // Partículas de humo/plasma energético + destellos titilantes post-formación
+      const wisps = [];
+      const twinkles = Array.from({ length: 10 }, (_, idx) => ({
+        angle: (idx / 10) * Math.PI * 2 + Math.random() * 0.4,
+        dist: 88 + Math.random() * 34,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.045 + Math.random() * 0.04,
+        size: 4 + Math.random() * 5
+      }));
+
+      const durationMs = 3000;
       const startTime = performance.now();
+      let tickCount = 0;
 
       function tick(now) {
+        if (state.currentStep !== 3) {
+          stopStarFormationLoop();
+          return;
+        }
+        tickCount += 1;
         const elapsed = now - startTime;
         const p = Math.min(1, elapsed / durationMs);
+
         fctx.clearRect(0, 0, cw, ch);
         fctx.save();
         fctx.globalCompositeOperation = "lighter";
 
-        // Fase 1 (0 -> 0.78): Haces estelares convergen tejiendo la estrella
-        rays.forEach((ray) => {
-          const localP = Math.max(0, Math.min(1, (p - ray.delay) / 0.62));
-          if (localP <= 0) return;
-          const ease = 1 - Math.pow(1 - localP, 3);
-          const headR = maxR * (1 - ease * 0.94);
-          const tailR = Math.min(maxR, headR + maxR * 0.42 * (1 - localP * 0.65));
-          const ang = ray.startAngle + (ray.endAngle - ray.startAngle) * ease;
-          const ctrlAng = ang + ray.curve * (1 - ease);
+        if (p < 1) {
+          // FASE DE FORMACIÓN (0 -> 3.0s)
+          rays.forEach((ray) => {
+            const localP = Math.max(0, Math.min(1, (p - ray.delay) / 0.64));
+            if (localP <= 0) return;
+            const ease = 1 - Math.pow(1 - localP, 3);
+            const headR = maxR * (1 - ease * 0.95);
+            const tailR = Math.min(maxR, headR + maxR * 0.46 * (1 - localP * 0.55));
+            const ang = ray.startAngle + (ray.endAngle - ray.startAngle) * ease;
+            const ctrlAng = ang + ray.curve * (1 - ease);
 
-          const x0 = cx + Math.cos(ang) * tailR;
-          const y0 = cy + Math.sin(ang) * tailR;
-          const x1 = cx + Math.cos(ray.endAngle) * headR;
-          const y1 = cy + Math.sin(ray.endAngle) * headR;
-          const qx = cx + Math.cos(ctrlAng) * ((tailR + headR) * 0.52);
-          const qy = cy + Math.sin(ctrlAng) * ((tailR + headR) * 0.52);
+            const x0 = cx + Math.cos(ang) * tailR;
+            const y0 = cy + Math.sin(ang) * tailR;
+            const x1 = cx + Math.cos(ray.endAngle) * headR;
+            const y1 = cy + Math.sin(ray.endAngle) * headR;
+            const qx = cx + Math.cos(ctrlAng) * ((tailR + headR) * 0.54);
+            const qy = cy + Math.sin(ctrlAng) * ((tailR + headR) * 0.54);
 
-          const grad = fctx.createLinearGradient(x0, y0, x1, y1);
-          grad.addColorStop(0, `rgba(${ray.rgb}, 0)`);
-          grad.addColorStop(0.55, `rgba(${ray.rgb}, ${0.55 * (1 - p * 0.35)})`);
-          grad.addColorStop(1, `rgba(255, 255, 255, ${0.95 * (1 - p * 0.45)})`);
+            const grad = fctx.createLinearGradient(x0, y0, x1, y1);
+            grad.addColorStop(0, `rgba(${ray.rgb}, 0)`);
+            grad.addColorStop(0.5, `rgba(${ray.rgb}, ${0.72 * (1 - p * 0.25)})`);
+            grad.addColorStop(1, `rgba(255, 255, 255, ${0.98 * (1 - p * 0.3)})`);
 
-          fctx.beginPath();
-          fctx.moveTo(x0, y0);
-          fctx.quadraticCurveTo(qx, qy, x1, y1);
-          fctx.strokeStyle = grad;
-          fctx.lineWidth = ray.width;
-          fctx.stroke();
+            fctx.beginPath();
+            fctx.moveTo(x0, y0);
+            fctx.quadraticCurveTo(qx, qy, x1, y1);
+            fctx.strokeStyle = grad;
+            fctx.lineWidth = ray.width;
+            fctx.stroke();
 
-          // Punta luminosa acumulando energía en el núcleo
-          fctx.beginPath();
-          fctx.arc(x1, y1, 2.2, 0, Math.PI * 2);
-          fctx.fillStyle = `rgba(255, 250, 230, ${0.88 * (1 - p * 0.5)})`;
-          fctx.fill();
-        });
+            fctx.beginPath();
+            fctx.arc(x1, y1, 2.6, 0, Math.PI * 2);
+            fctx.fillStyle = `rgba(255, 252, 235, ${0.92 * (1 - p * 0.4)})`;
+            fctx.fill();
+          });
 
-        // Acumulación de destello en el núcleo
-        const coreStrength = Math.sin(Math.min(1, p / 0.78) * Math.PI);
-        if (coreStrength > 0.02) {
-          const coreGrad = fctx.createRadialGradient(cx, cy, 2, cx, cy, 48 + coreStrength * 75);
-          coreGrad.addColorStop(0, `rgba(255, 255, 245, ${0.9 * coreStrength})`);
-          coreGrad.addColorStop(0.4, `rgba(${mainRgb}, ${0.55 * coreStrength})`);
-          coreGrad.addColorStop(1, `rgba(${mainRgb}, 0)`);
-          fctx.fillStyle = coreGrad;
-          fctx.beginPath();
-          fctx.arc(cx, cy, 130, 0, Math.PI * 2);
-          fctx.fill();
+          // Chispas orbitales convergiendo
+          motes.forEach((m) => {
+            m.angle += m.speed;
+            const r = m.radius * (1 - p * 0.45);
+            const mx = cx + Math.cos(m.angle) * r;
+            const my = cy + Math.sin(m.angle) * r;
+            const mg = fctx.createRadialGradient(mx, my, 0.2, mx, my, m.size * 4);
+            mg.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+            mg.addColorStop(0.45, `rgba(${m.rgb}, 0.65)`);
+            mg.addColorStop(1, `rgba(${m.rgb}, 0)`);
+            fctx.fillStyle = mg;
+            fctx.beginPath();
+            fctx.arc(mx, my, m.size * 4, 0, Math.PI * 2);
+            fctx.fill();
+          });
+
+          // Glow intenso acumulándose en el núcleo
+          const coreStrength = Math.sin(Math.min(1, p / 0.85) * Math.PI);
+          if (coreStrength > 0.02) {
+            const coreR = 64 + coreStrength * 95;
+            const coreGrad = fctx.createRadialGradient(cx, cy, 4, cx, cy, coreR);
+            coreGrad.addColorStop(0, `rgba(255, 255, 250, ${0.95 * coreStrength})`);
+            coreGrad.addColorStop(0.35, `rgba(${mainRgb}, ${0.72 * coreStrength})`);
+            coreGrad.addColorStop(1, `rgba(${mainRgb}, 0)`);
+            fctx.fillStyle = coreGrad;
+            fctx.beginPath();
+            fctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+            fctx.fill();
+          }
+
+          // Doble onda expansiva en el último segundo
+          [0.66, 0.78].forEach((threshold, idx) => {
+            if (p > threshold) {
+              const wp = (p - threshold) / (1 - threshold);
+              const wr = 24 + wp * (idx === 0 ? 140 : 115);
+              fctx.beginPath();
+              fctx.arc(cx, cy, wr, 0, Math.PI * 2);
+              fctx.strokeStyle = `rgba(${idx === 0 ? mainRgb : "255, 240, 190"}, ${(1 - wp) * 0.85})`;
+              fctx.lineWidth = (idx === 0 ? 2.8 : 1.8) * (1 - wp * 0.55);
+              fctx.stroke();
+            }
+          });
         }
 
-        // Fase 2 (0.68 -> 1.0): Onda expansiva al sellar la estrella
-        if (p > 0.68) {
-          const waveP = (p - 0.68) / 0.32;
-          const waveR = 24 + waveP * 125;
+        // FASE CONTINUA (desde p >= 0.72 en adelante):
+        // Halo energético + humo/plasma sutil emanando + destellos titilantes
+        if (p >= 0.72) {
+          const idleAlpha = p < 1 ? (p - 0.72) / 0.28 : 1;
+          const pulse = 0.5 + 0.5 * Math.sin(tickCount * 0.055);
+
+          // Halo respirante detrás de la estrella
+          const auraR = 118 + pulse * 18;
+          const auraGrad = fctx.createRadialGradient(cx, cy, 50, cx, cy, auraR);
+          auraGrad.addColorStop(0, `rgba(${mainRgb}, ${0.38 * idleAlpha})`);
+          auraGrad.addColorStop(0.55, `rgba(${mainRgb}, ${(0.18 + pulse * 0.1) * idleAlpha})`);
+          auraGrad.addColorStop(1, `rgba(${mainRgb}, 0)`);
+          fctx.fillStyle = auraGrad;
           fctx.beginPath();
-          fctx.arc(cx, cy, waveR, 0, Math.PI * 2);
-          fctx.strokeStyle = `rgba(${mainRgb}, ${(1 - waveP) * 0.8})`;
-          fctx.lineWidth = 2.4 * (1 - waveP * 0.6);
-          fctx.stroke();
+          fctx.arc(cx, cy, auraR, 0, Math.PI * 2);
+          fctx.fill();
+
+          // Volutas de humo/plasma energético emanando suavemente
+          if (tickCount % 3 === 0 && wisps.length < 36) {
+            const ang = Math.random() * Math.PI * 2;
+            const startR = 76 + Math.random() * 14;
+            wisps.push({
+              x: cx + Math.cos(ang) * startR,
+              y: cy + Math.sin(ang) * startR,
+              vx: Math.cos(ang) * (0.25 + Math.random() * 0.45) + (Math.random() - 0.5) * 0.2,
+              vy: Math.sin(ang) * (0.25 + Math.random() * 0.35) - (0.35 + Math.random() * 0.45),
+              r: 18 + Math.random() * 20,
+              grow: 0.22 + Math.random() * 0.18,
+              life: 1,
+              decay: 0.011 + Math.random() * 0.008
+            });
+          }
+
+          for (let i = wisps.length - 1; i >= 0; i--) {
+            const w = wisps[i];
+            w.x += w.vx;
+            w.y += w.vy;
+            w.r += w.grow;
+            w.life -= w.decay;
+            if (w.life <= 0) {
+              wisps.splice(i, 1);
+              continue;
+            }
+            const wg = fctx.createRadialGradient(w.x, w.y, 1, w.x, w.y, w.r);
+            const alpha = Math.sin(w.life * Math.PI) * 0.19 * idleAlpha;
+            wg.addColorStop(0, `rgba(${mainRgb}, ${alpha})`);
+            wg.addColorStop(0.6, `rgba(${mainRgb}, ${alpha * 0.45})`);
+            wg.addColorStop(1, `rgba(${mainRgb}, 0)`);
+            fctx.fillStyle = wg;
+            fctx.beginPath();
+            fctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+            fctx.fill();
+          }
+
+          // Destellos titilantes alrededor de la estrella
+          twinkles.forEach((tw) => {
+            tw.phase += tw.speed;
+            const glow = Math.pow(Math.max(0, Math.sin(tw.phase)), 3) * idleAlpha;
+            if (glow < 0.05) return;
+            const tx = cx + Math.cos(tw.angle) * tw.dist;
+            const ty = cy + Math.sin(tw.angle) * tw.dist;
+            const sz = tw.size * (0.7 + glow * 0.7);
+            fctx.strokeStyle = `rgba(255, 250, 232, ${glow * 0.9})`;
+            fctx.lineWidth = 1.2;
+            fctx.beginPath();
+            fctx.moveTo(tx - sz, ty);
+            fctx.lineTo(tx + sz, ty);
+            fctx.moveTo(tx, ty - sz);
+            fctx.lineTo(tx, ty + sz);
+            fctx.stroke();
+          });
         }
 
         fctx.restore();
-        if (p < 1) {
-          formationRafId = requestAnimationFrame(tick);
-        } else {
-          fctx.clearRect(0, 0, cw, ch);
-          formationRafId = null;
-        }
+        formationRafId = requestAnimationFrame(tick);
       }
 
       formationRafId = requestAnimationFrame(tick);
@@ -856,32 +985,33 @@
       state.isLaunching = false;
       goToStep(3);
 
-      // Animación espectacular de líneas estelares acumulándose + materialización de estrella
+      // Animación de 3 segundos de líneas estelares acumulándose + revelación progresiva del deseo
       playStarFormationEffect(state.color);
-      gsap.killTweensOf(els.ornamentSphere);
-      gsap.set(els.ornamentSphere, { y: 0, scale: 0.08, opacity: 0, rotation: -35 });
+      gsap.killTweensOf([els.ornamentSphere, els.spherePreviewText]);
+      gsap.set(els.ornamentSphere, { y: 0, scale: 0.08, opacity: 0, rotation: -45 });
+      gsap.set(els.spherePreviewText, { opacity: 0, filter: "blur(6px)", scale: 0.92 });
       if (els.formationCore) {
         gsap.killTweensOf(els.formationCore);
         gsap.fromTo(
           els.formationCore,
           { scale: 0.2, opacity: 0 },
-          { scale: 2.5, opacity: 1, duration: 0.65, delay: 0.75, yoyo: true, repeat: 1, ease: "power2.out" }
+          { scale: 2.8, opacity: 1, duration: 0.9, delay: 1.15, yoyo: true, repeat: 1, ease: "power2.out" }
         );
       }
       if (els.formationRing) {
         gsap.killTweensOf(els.formationRing);
         gsap.fromTo(
           els.formationRing,
-          { scale: 1.85, opacity: 0.95, rotation: 0 },
-          { scale: 0.4, opacity: 0, rotation: 90, duration: 1.15, delay: 0.3, ease: "power3.out" }
+          { scale: 1.95, opacity: 0.95, rotation: 0 },
+          { scale: 0.35, opacity: 0, rotation: 110, duration: 1.6, delay: 0.45, ease: "power3.out" }
         );
       }
       if (els.formationRingOuter) {
         gsap.killTweensOf(els.formationRingOuter);
         gsap.fromTo(
           els.formationRingOuter,
-          { scale: 0.4, opacity: 0.85, rotation: 0 },
-          { scale: 1.5, opacity: 0, rotation: -120, duration: 1.1, delay: 0.85, ease: "power2.out" }
+          { scale: 0.4, opacity: 0.88, rotation: 0 },
+          { scale: 1.65, opacity: 0, rotation: -140, duration: 1.5, delay: 1.25, ease: "power2.out" }
         );
       }
       gsap.to(els.ornamentSphere, {
@@ -889,14 +1019,25 @@
         scale: 1,
         opacity: 1,
         rotation: 0,
-        duration: 0.95,
-        delay: 1.15,
-        ease: "elastic.out(1, 0.62)",
+        duration: 1.15,
+        delay: 1.85,
+        ease: "elastic.out(1, 0.65)",
         onComplete: () => {
           els.ornamentSphere.classList.remove("is-forming");
+          els.ornamentSphere.classList.add("is-ready");
           if (els.swipeCueText) els.swipeCueText.textContent = "Desliza hacia arriba para lanzar";
         }
       });
+      // Revelado progresivo del texto del deseo durante el último segundo
+      gsap.to(els.spherePreviewText, {
+        opacity: 1,
+        filter: "blur(0px)",
+        scale: 1,
+        duration: 0.95,
+        delay: 2.0,
+        ease: "power2.out"
+      });
+    });
       setTimeout(() => {
         const rect = els.ornamentSphere.getBoundingClientRect();
         spawnMobileSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, state.color, 36);

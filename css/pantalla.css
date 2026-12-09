@@ -265,6 +265,11 @@ body.is-hud-hidden .hud-controls {
   padding: 0 28px 6vh;
 }
 
+.wish-spotlight-container:has(.spotlight-batch-grid.is-lateral-10) {
+  align-items: center;
+  padding: 3vh 24px;
+}
+
 .spotlight-batch-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -272,6 +277,49 @@ body.is-hud-hidden .hud-controls {
   width: 100%;
   max-width: 1156px;
   align-items: stretch;
+}
+
+.spotlight-batch-grid.is-lateral-10 {
+  max-width: none;
+  width: 100%;
+  grid-template-columns: minmax(220px, 310px) minmax(220px, 310px);
+  grid-template-rows: repeat(5, auto);
+  grid-auto-flow: column;
+  justify-content: space-between;
+  align-content: center;
+  gap: 12px 24px;
+}
+
+.spotlight-batch-grid.is-lateral-10 .wish-spotlight-card {
+  margin: 0;
+  max-width: none;
+  padding: 11px 15px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(12, 12, 18, 0.32) 0%, rgba(22, 14, 6, 0.38) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(245, 184, 46, 0.36);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.45),
+    0 0 22px rgba(245, 184, 46, 0.14),
+    inset 0 0 14px rgba(255, 255, 255, 0.04);
+}
+
+.spotlight-batch-grid.is-lateral-10 .spotlight-header {
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  gap: 7px;
+  border-bottom-color: rgba(245, 184, 46, 0.22);
+}
+
+.spotlight-batch-grid.is-lateral-10 .spotlight-author {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+}
+
+.spotlight-batch-grid.is-lateral-10 .spotlight-message {
+  font-size: 0.96rem;
+  line-height: 1.25;
 }
 
 .wish-spotlight-card {
